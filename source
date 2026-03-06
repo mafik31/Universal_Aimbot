@@ -1,0 +1,3189 @@
+-- Source code Mavis HUB
+
+
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+
+local Window = Rayfield:CreateWindow({
+    Name = "Mavis HUB V1.0",
+    LoadingTitle = "Mavis HUB Yukleniyor...",
+    LoadingSubtitle = "by mafik | Universal",
+    Theme = "Default",
+    ConfigurationSaving = {
+        Enabled = true,
+        FolderName = "MavisHUB",
+        FileName = "config"
+    },
+    Discord = {
+        Enabled = false,
+        Invite = "noinv",
+        RememberJoins = true
+    },
+    KeySystem = false
+})
+
+-- ============================================
+-- SERVISLER
+-- ============================================
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+local TweenService = game:GetService("TweenService")
+local TeleportService = game:GetService("TeleportService")
+local HttpService = game:GetService("HttpService")
+local VirtualUser = game:GetService("VirtualUser")
+local StarterGui = game:GetService("StarterGui")
+local CoreGui = game:GetService("CoreGui")
+local Lighting = game:GetService("Lighting")
+local Camera = Workspace.CurrentCamera
+local LocalPlayer = Players.LocalPlayer
+local Mouse = LocalPlayer:GetMouse()
+
+-- ============================================
+-- DEGISKENLER
+-- ============================================
+
+local Aiming = false
+local CurrentTarget = nil
+local Connections = {}
+local Highlights = {}
+local ESPObjects = {}
+local SkeletonObjects = {}
+
+local FlyConnection = nil
+local BodyVelocity = nil
+local BodyGyro = nil
+local NoclipConnection = nil
+local InfJumpConnection = nil
+local AntiAFKConnection = nil
+local SpeedBoostActive = false
+
+local LastTriggerTime = 0
+local KillCount = 0
+local StartTime = tick()
+
+-- Drawing nesneleri
+local AimLockLine = nil
+local CrosshairLines = {}
+local HeadDots = {}
+local FPSText = nil
+local PingText = nil
+local CoordText = nil
+local SpeedText = nil
+
+-- Yeni degiskenler
+local BunnyHopConnection = nil
+local SpinBotConnection = nil
+local HitboxExpanderConnection = nil
+local TriggerbotThread = nil -- [FIX] Triggerbot icin ayri thread
+
+-- ============================================
+-- AYARLAR
+-- ============================================
+
+local Settings = {
+    -- Aimbot
+    Aimbot = false,
+    FOV = 120,
+    Smoothness = 0.15,
+    TargetPart = "Head",
+    TeamCheck = false,
+    VisibleCheck = false,
+    Prediction = false,
+    PredictionAmount = 0.1,
+    PingPred = false,
+    AimKey = Enum.KeyCode.Q,
+    AimUserInputType = nil,
+    SilentAim = false,
+    StickyAim = false,
+    AutoSwitchTarget = false,
+    HitChance = 100,
+    AimLockIndicator = false,
+    AimLockColor = Color3.fromRGB(255, 0, 0),
+
+    -- Triggerbot
+    Triggerbot = false,
+    TriggerbotDelay = 0.05,
+    TriggerbotFallback = true,
+    TriggerbotRequireTool = true,
+
+    -- ESP
+    ESP = false,
+    ESPColor = Color3.fromRGB(255, 0, 0),
+    ESPShowName = false,
+    ESPShowHealth = false,
+    ESPShowBox = false,
+    ESPShowDistance = false,
+    ESPShowTracer = false,
+    ESPTracerOrigin = "Bottom",
+    ESPShowWeapon = false,
+
+    -- Skeleton ESP
+    SkeletonESP = false,
+    SkeletonColor = Color3.fromRGB(255, 255, 255),
+
+    -- Head Dot
+    HeadDot = false,
+    HeadDotColor = Color3.fromRGB(255, 0, 0),
+    HeadDotSize = 4,
+
+    -- Highlight
+    Highlight = false,
+    HighColor = Color3.fromRGB(255, 0, 0),
+    HighFillTransparency = 0.5,
+    HighOutlineTransparency = 0,
+
+    -- Crosshair
+    Crosshair = false,
+    CrosshairColor = Color3.fromRGB(0, 255, 0),
+    CrosshairSize = 12,
+    CrosshairThickness = 1,
+    CrosshairGap = 5,
+
+    -- FOV Circle
+    FOVCircle = false,
+    FOVCircleColor = Color3.fromRGB(255, 255, 0),
+
+    -- Player
+    WalkSpeed = 16,
+    JumpPower = 50,
+    Fly = false,
+    FlySpeed = 80,
+    Noclip = false,
+    InfiniteJump = false,
+    SpeedBoost = false,
+    SpeedBoostAmount = 60,
+    SpeedBoostKey = Enum.KeyCode.LeftShift,
+    LongJump = false,
+    LongJumpForce = 120,
+    CFrameSpeed = false,
+    CFrameSpeedAmount = 2,
+    AutoRespawn = false,
+    FreezeChar = false,
+
+    -- Teleport
+    TeleportToMouse = false,
+    TeleportToMouseKey = Enum.KeyCode.Z,
+
+    -- HUD
+    ShowFPS = false,
+    ShowPing = false,
+    ShowCoords = false,
+    ShowSpeed = false,
+
+    -- Misc
+    AntiAFK = true,
+    JoinLeaveNotify = false,
+    FullBright = false,
+    NoFog = false,
+    NoClipCamera = false,
+    ChatSpam = false,
+    ChatSpamMessage = "Mavis HUB",
+    ChatSpamDelay = 3,
+    AntiVoid = false,
+    AntiVoidHeight = -150,
+
+    -- YENI OZELLIKLER
+    HitboxExpander = false,
+    HitboxSize = 10,
+
+    CameraFOV = 70,
+    CameraFOVEnabled = false,
+
+    BunnyHop = false,
+    BunnyHopHeight = 50,
+
+    CharTransparency = false,
+    CharTransparencyAmount = 0.5,
+
+    GravityEnabled = false,
+    GravityAmount = 196.2,
+
+    TimeEnabled = false,
+    TimeValue = 14,
+
+    SpinBot = false,
+    SpinBotSpeed = 10,
+}
+
+-- ============================================
+-- FOV CIRCLE
+-- ============================================
+
+local FOVCircle = Drawing.new("Circle")
+FOVCircle.NumSides = 100
+FOVCircle.Radius = Settings.FOV
+FOVCircle.Thickness = 2
+FOVCircle.Color = Settings.FOVCircleColor
+FOVCircle.Transparency = 0.7
+FOVCircle.Filled = false
+FOVCircle.Visible = false
+
+-- ============================================
+-- AIM LOCK GOSTERGESI (Drawing.Line)
+-- ============================================
+
+AimLockLine = Drawing.new("Line")
+AimLockLine.Thickness = 1.5
+AimLockLine.Color = Settings.AimLockColor
+AimLockLine.Transparency = 1
+AimLockLine.Visible = false
+
+-- ============================================
+-- CROSSHAIR SISTEMI
+-- ============================================
+
+for i = 1, 4 do
+    local line = Drawing.new("Line")
+    line.Thickness = Settings.CrosshairThickness
+    line.Color = Settings.CrosshairColor
+    line.Transparency = 1
+    line.Visible = false
+    CrosshairLines[i] = line
+end
+
+local function UpdateCrosshair()
+    if not Settings.Crosshair then
+        for _, line in ipairs(CrosshairLines) do
+            line.Visible = false
+        end
+        return
+    end
+
+    local center = Camera.ViewportSize / 2
+    local cx, cy = center.X, center.Y
+    local size = Settings.CrosshairSize
+    local gap = Settings.CrosshairGap
+
+    CrosshairLines[1].From = Vector2.new(cx, cy - gap)
+    CrosshairLines[1].To = Vector2.new(cx, cy - gap - size)
+    CrosshairLines[2].From = Vector2.new(cx, cy + gap)
+    CrosshairLines[2].To = Vector2.new(cx, cy + gap + size)
+    CrosshairLines[3].From = Vector2.new(cx - gap, cy)
+    CrosshairLines[3].To = Vector2.new(cx - gap - size, cy)
+    CrosshairLines[4].From = Vector2.new(cx + gap, cy)
+    CrosshairLines[4].To = Vector2.new(cx + gap + size, cy)
+
+    for _, line in ipairs(CrosshairLines) do
+        line.Color = Settings.CrosshairColor
+        line.Thickness = Settings.CrosshairThickness
+        line.Visible = true
+    end
+end
+
+-- ============================================
+-- HUD GOSTERGELERI
+-- ============================================
+
+FPSText = Drawing.new("Text")
+FPSText.Size = 16
+FPSText.Color = Color3.fromRGB(255, 255, 255)
+FPSText.Outline = true
+FPSText.OutlineColor = Color3.fromRGB(0, 0, 0)
+FPSText.Font = 2
+FPSText.Visible = false
+
+PingText = Drawing.new("Text")
+PingText.Size = 16
+PingText.Color = Color3.fromRGB(255, 255, 255)
+PingText.Outline = true
+PingText.OutlineColor = Color3.fromRGB(0, 0, 0)
+PingText.Font = 2
+PingText.Visible = false
+
+CoordText = Drawing.new("Text")
+CoordText.Size = 14
+CoordText.Color = Color3.fromRGB(200, 200, 200)
+CoordText.Outline = true
+CoordText.OutlineColor = Color3.fromRGB(0, 0, 0)
+CoordText.Font = 2
+CoordText.Visible = false
+
+SpeedText = Drawing.new("Text")
+SpeedText.Size = 14
+SpeedText.Color = Color3.fromRGB(200, 200, 200)
+SpeedText.Outline = true
+SpeedText.OutlineColor = Color3.fromRGB(0, 0, 0)
+SpeedText.Font = 2
+SpeedText.Visible = false
+
+local lastFPSUpdate = 0
+local currentFPS = 0
+local fpsFrameCount = 0 -- [FIX] frameCount yerine ayri degisken
+
+local function UpdateHUD()
+    local yOffset = 5
+
+    if Settings.ShowFPS then
+        fpsFrameCount = fpsFrameCount + 1 -- [FIX]
+        if tick() - lastFPSUpdate >= 1 then
+            currentFPS = fpsFrameCount -- [FIX]
+            fpsFrameCount = 0 -- [FIX]
+            lastFPSUpdate = tick()
+        end
+        FPSText.Text = "FPS: " .. tostring(currentFPS)
+        FPSText.Position = Vector2.new(5, yOffset)
+        FPSText.Visible = true
+        yOffset = yOffset + 20
+    else
+        FPSText.Visible = false
+    end
+
+    if Settings.ShowPing then
+        local success, ping = pcall(function()
+            return math.floor(LocalPlayer:GetNetworkPing() * 1000)
+        end)
+        if success then
+            PingText.Text = "Ping: " .. tostring(ping) .. "ms"
+            if ping < 80 then
+                PingText.Color = Color3.fromRGB(0, 255, 0)
+            elseif ping < 150 then
+                PingText.Color = Color3.fromRGB(255, 255, 0)
+            else
+                PingText.Color = Color3.fromRGB(255, 0, 0)
+            end
+        else
+            PingText.Text = "Ping: N/A"
+            PingText.Color = Color3.fromRGB(255, 255, 255)
+        end
+        PingText.Position = Vector2.new(5, yOffset)
+        PingText.Visible = true
+        yOffset = yOffset + 20
+    else
+        PingText.Visible = false
+    end
+
+    if Settings.ShowCoords then
+        local char = LocalPlayer.Character
+        if char and char:FindFirstChild("HumanoidRootPart") then
+            local pos = char.HumanoidRootPart.Position
+            CoordText.Text = string.format("X: %d  Y: %d  Z: %d", math.floor(pos.X), math.floor(pos.Y), math.floor(pos.Z))
+        else
+            CoordText.Text = "X: 0  Y: 0  Z: 0"
+        end
+        CoordText.Position = Vector2.new(5, yOffset)
+        CoordText.Visible = true
+        yOffset = yOffset + 18
+    else
+        CoordText.Visible = false
+    end
+
+    if Settings.ShowSpeed then
+        local char = LocalPlayer.Character
+        if char and char:FindFirstChild("HumanoidRootPart") then
+            local vel = char.HumanoidRootPart.AssemblyLinearVelocity
+            local speed = math.floor(Vector3.new(vel.X, 0, vel.Z).Magnitude)
+            SpeedText.Text = "Speed: " .. tostring(speed) .. " studs/s"
+        else
+            SpeedText.Text = "Speed: 0 studs/s"
+        end
+        SpeedText.Position = Vector2.new(5, yOffset)
+        SpeedText.Visible = true
+    else
+        SpeedText.Visible = false
+    end
+end
+
+-- ============================================
+-- YARDIMCI FONKSIYONLAR (Gelistirilmis R6/R15 Destegi)
+-- ============================================
+
+local function IsR15(character)
+    return character:FindFirstChild("UpperTorso") ~= nil
+end
+
+local function GetPartFromCharacter(Char)
+    if not Char then return nil end
+
+    local r15 = IsR15(Char)
+
+    local partMappings = {
+        Head = {"Head"},
+        UpperTorso = r15 and {"UpperTorso"} or {"Torso"},
+        Torso = r15 and {"UpperTorso", "LowerTorso"} or {"Torso"},
+        HumanoidRootPart = {"HumanoidRootPart"},
+    }
+
+    local targetParts = partMappings[Settings.TargetPart] or {Settings.TargetPart}
+
+    for _, PartName in ipairs(targetParts) do
+        local Part = Char:FindFirstChild(PartName)
+        if Part then return Part end
+    end
+
+    local fallbackParts = {"Head", "UpperTorso", "Torso", "HumanoidRootPart", "LowerTorso"}
+    for _, PartName in ipairs(fallbackParts) do
+        local Part = Char:FindFirstChild(PartName)
+        if Part then return Part end
+    end
+
+    return nil
+end
+
+local function IsAlive(player)
+    local char = player.Character
+    if not char then return false end
+    if not char.Parent then return false end
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    if not hum or hum.Health <= 0 then return false end
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    if not hrp then return false end
+    return true
+end
+
+local function IsVisible(TargetPart)
+    if not Settings.VisibleCheck then return true end
+    local localChar = LocalPlayer.Character
+    if not localChar then return true end
+
+    local Params = RaycastParams.new()
+    Params.FilterType = Enum.RaycastFilterType.Exclude
+    Params.FilterDescendantsInstances = {localChar}
+    local RayOrigin = Camera.CFrame.Position
+    local RayDirection = (TargetPart.Position - RayOrigin)
+    local Result = Workspace:Raycast(RayOrigin, RayDirection, Params)
+    if Result then
+        return Result.Instance:IsDescendantOf(TargetPart.Parent)
+    end
+    return true
+end
+
+local function IsTeammate(player)
+    if not Settings.TeamCheck then return false end
+    if not player.Team or not LocalPlayer.Team then return false end
+    return player.Team == LocalPlayer.Team
+end
+
+local function GetClosestTarget()
+    local ClosestDist = Settings.FOV
+    local ClosestTarget = nil
+    local MousePos = UserInputService:GetMouseLocation()
+
+    for _, Player in ipairs(Players:GetPlayers()) do
+        if Player == LocalPlayer then continue end
+        if not IsAlive(Player) then continue end
+        if IsTeammate(Player) then continue end
+
+        local Character = Player.Character
+        if not Character then continue end
+
+        local TargetPart = GetPartFromCharacter(Character)
+        if not TargetPart then continue end
+
+        local ScreenPos, OnScreen = Camera:WorldToViewportPoint(TargetPart.Position)
+        if not OnScreen then continue end
+
+        local Dist2D = (MousePos - Vector2.new(ScreenPos.X, ScreenPos.Y)).Magnitude
+        if Dist2D > ClosestDist then continue end
+        if not IsVisible(TargetPart) then continue end
+
+        ClosestDist = Dist2D
+        ClosestTarget = {Part = TargetPart, Player = Player, Character = Character, Distance = Dist2D}
+    end
+    return ClosestTarget
+end
+
+local function IsAimInput(input)
+    if Settings.AimKey and input.KeyCode == Settings.AimKey then return true end
+    if Settings.AimUserInputType and input.UserInputType == Settings.AimUserInputType then return true end
+    return false
+end
+
+local function GetToolName(character)
+    if not character then return nil end
+    for _, child in ipairs(character:GetChildren()) do
+        if child:IsA("Tool") then
+            return child.Name
+        end
+    end
+    return nil
+end
+
+-- ============================================
+-- SILENT AIM (hookmetamethod ile)
+-- ============================================
+
+local function GetSilentAimTarget()
+    local closestTarget = GetClosestTarget()
+    if closestTarget and closestTarget.Part then
+        return closestTarget.Part.Position
+    end
+    return nil
+end
+
+local function SetupSilentAim()
+    if not hookmetamethod then
+        warn("[Mavis HUB] hookmetamethod desteklenmiyor, Silent Aim calismiyor.")
+        return
+    end
+
+    local oldNamecall
+    oldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
+        if not Settings.SilentAim then -- [PERF] Erken cikis
+            return oldNamecall(self, ...)
+        end
+
+        local method = getnamecallmethod()
+        local args = {...}
+
+        if method == "FindPartOnRayWithIgnoreList" then
+            local targetPos = GetSilentAimTarget()
+            if targetPos then
+                local origin = args[1]
+                if typeof(origin) == "Ray" then
+                    local newDirection = (targetPos - origin.Origin).Unit * origin.Direction.Magnitude
+                    args[1] = Ray.new(origin.Origin, newDirection)
+                    return oldNamecall(self, unpack(args))
+                end
+            end
+        elseif method == "FindPartOnRay" then
+            local targetPos = GetSilentAimTarget()
+            if targetPos then
+                local ray = args[1]
+                if typeof(ray) == "Ray" then
+                    local newDirection = (targetPos - ray.Origin).Unit * ray.Direction.Magnitude
+                    args[1] = Ray.new(ray.Origin, newDirection)
+                    return oldNamecall(self, unpack(args))
+                end
+            end
+        elseif method == "Raycast" and self == Workspace then
+            local targetPos = GetSilentAimTarget()
+            if targetPos then
+                local origin = args[1]
+                local direction = args[2]
+                if typeof(origin) == "Vector3" and typeof(direction) == "Vector3" then
+                    local newDirection = (targetPos - origin).Unit * direction.Magnitude
+                    args[2] = newDirection
+                    return oldNamecall(self, unpack(args))
+                end
+            end
+        end
+
+        return oldNamecall(self, ...)
+    end)
+
+    -- [PERF] __index hook - erken cikis eklendi
+    local oldIndex
+    oldIndex = hookmetamethod(game, "__index", function(self, key)
+        if not Settings.SilentAim then -- [PERF] Erken cikis - en onemli optimizasyon
+            return oldIndex(self, key)
+        end
+
+        if self ~= Mouse then -- [PERF] Sadece Mouse icin calis
+            return oldIndex(self, key)
+        end
+
+        local targetPos = GetSilentAimTarget()
+        if not targetPos then
+            return oldIndex(self, key)
+        end
+
+        if key == "Hit" then
+            return CFrame.new(targetPos)
+        elseif key == "Target" then
+            local closestTarget = GetClosestTarget()
+            if closestTarget and closestTarget.Part then
+                return closestTarget.Part
+            end
+        elseif key == "UnitRay" then
+            local origin = Camera.CFrame.Position
+            return Ray.new(origin, (targetPos - origin).Unit)
+        elseif key == "X" then
+            local screenPos = Camera:WorldToViewportPoint(targetPos)
+            return screenPos.X
+        elseif key == "Y" then
+            local screenPos = Camera:WorldToViewportPoint(targetPos)
+            return screenPos.Y
+        end
+
+        return oldIndex(self, key)
+    end)
+end
+
+pcall(SetupSilentAim)
+
+-- ============================================
+-- PLAYER HAREKET FONKSIYONLARI
+-- ============================================
+
+local function UpdateSpeed()
+    local char = LocalPlayer.Character
+    if not char then return end
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    if hum then
+        hum.WalkSpeed = Settings.WalkSpeed
+    end
+end
+
+local function UpdateJump()
+    local char = LocalPlayer.Character
+    if not char then return end
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    if hum then
+        hum.UseJumpPower = true
+        hum.JumpPower = Settings.JumpPower
+    end
+end
+
+-- ============================================
+-- FLY SISTEMI
+-- ============================================
+
+local function ToggleFly(enabled)
+    Settings.Fly = enabled
+    local char = LocalPlayer.Character
+    if not char then return end
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    if not hrp or not hum then return end
+
+    if enabled then
+        if BodyVelocity then BodyVelocity:Destroy() end
+        if BodyGyro then BodyGyro:Destroy() end
+
+        BodyVelocity = Instance.new("BodyVelocity")
+        BodyVelocity.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
+        BodyVelocity.Velocity = Vector3.zero
+        BodyVelocity.Parent = hrp
+
+        BodyGyro = Instance.new("BodyGyro")
+        BodyGyro.MaxTorque = Vector3.new(math.huge, math.huge, math.huge)
+        BodyGyro.P = 9e4
+        BodyGyro.D = 1000
+        BodyGyro.Parent = hrp
+
+        hum.PlatformStand = true
+
+        if FlyConnection then FlyConnection:Disconnect() end
+        FlyConnection = RunService.Heartbeat:Connect(function()
+            if not Settings.Fly then return end
+            local cf = Camera.CFrame
+            local direction = Vector3.zero
+
+            if UserInputService:IsKeyDown(Enum.KeyCode.W) then direction = direction + cf.LookVector end
+            if UserInputService:IsKeyDown(Enum.KeyCode.S) then direction = direction - cf.LookVector end
+            if UserInputService:IsKeyDown(Enum.KeyCode.A) then direction = direction - cf.RightVector end
+            if UserInputService:IsKeyDown(Enum.KeyCode.D) then direction = direction + cf.RightVector end
+            if UserInputService:IsKeyDown(Enum.KeyCode.Space) then direction = direction + Vector3.new(0, 1, 0) end
+            if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) or UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) then
+                direction = direction - Vector3.new(0, 1, 0)
+            end
+
+            if direction.Magnitude > 0 then direction = direction.Unit end
+            BodyVelocity.Velocity = direction * Settings.FlySpeed
+            BodyGyro.CFrame = cf
+        end)
+    else
+        if FlyConnection then FlyConnection:Disconnect() FlyConnection = nil end
+        if BodyVelocity then BodyVelocity:Destroy() BodyVelocity = nil end
+        if BodyGyro then BodyGyro:Destroy() BodyGyro = nil end
+        hum.PlatformStand = false
+    end
+end
+
+-- ============================================
+-- NOCLIP SISTEMI
+-- ============================================
+
+local function ToggleNoclip(enabled)
+    Settings.Noclip = enabled
+    if enabled then
+        if NoclipConnection then NoclipConnection:Disconnect() end
+        NoclipConnection = RunService.Stepped:Connect(function()
+            if not Settings.Noclip then return end
+            local char = LocalPlayer.Character
+            if char then
+                for _, part in ipairs(char:GetDescendants()) do
+                    if part:IsA("BasePart") then
+                        part.CanCollide = false
+                    end
+                end
+            end
+        end)
+    else
+        if NoclipConnection then NoclipConnection:Disconnect() NoclipConnection = nil end
+    end
+end
+
+-- ============================================
+-- INFINITE JUMP SISTEMI
+-- ============================================
+
+local function ToggleInfiniteJump(enabled)
+    Settings.InfiniteJump = enabled
+    if enabled then
+        if InfJumpConnection then InfJumpConnection:Disconnect() end
+        InfJumpConnection = UserInputService.JumpRequest:Connect(function()
+            if not Settings.InfiniteJump then return end
+            local char = LocalPlayer.Character
+            if char then
+                local hum = char:FindFirstChildOfClass("Humanoid")
+                if hum then hum:ChangeState(Enum.HumanoidStateType.Jumping) end
+            end
+        end)
+    else
+        if InfJumpConnection then InfJumpConnection:Disconnect() InfJumpConnection = nil end
+    end
+end
+
+-- ============================================
+-- LONG JUMP SISTEMI
+-- ============================================
+
+local LongJumpConnection = nil
+local function ToggleLongJump(enabled)
+    Settings.LongJump = enabled
+    if enabled then
+        if LongJumpConnection then LongJumpConnection:Disconnect() end
+        LongJumpConnection = UserInputService.JumpRequest:Connect(function()
+            if not Settings.LongJump then return end
+            local char = LocalPlayer.Character
+            if not char then return end
+            local hrp = char:FindFirstChild("HumanoidRootPart")
+            local hum = char:FindFirstChildOfClass("Humanoid")
+            if hrp and hum and hum.MoveDirection.Magnitude > 0 then
+                hrp.AssemblyLinearVelocity = hrp.AssemblyLinearVelocity + hum.MoveDirection * Settings.LongJumpForce
+            end
+        end)
+    else
+        if LongJumpConnection then LongJumpConnection:Disconnect() LongJumpConnection = nil end
+    end
+end
+
+-- ============================================
+-- CFRAME SPEED SISTEMI
+-- ============================================
+
+local CFrameConnection = nil
+local function ToggleCFrameSpeed(enabled)
+    Settings.CFrameSpeed = enabled
+    if enabled then
+        if CFrameConnection then CFrameConnection:Disconnect() end
+        CFrameConnection = RunService.Heartbeat:Connect(function()
+            if not Settings.CFrameSpeed then return end
+            local char = LocalPlayer.Character
+            if not char then return end
+            local hrp = char:FindFirstChild("HumanoidRootPart")
+            local hum = char:FindFirstChildOfClass("Humanoid")
+            if hrp and hum and hum.MoveDirection.Magnitude > 0 then
+                hrp.CFrame = hrp.CFrame + (hum.MoveDirection * Settings.CFrameSpeedAmount)
+            end
+        end)
+    else
+        if CFrameConnection then CFrameConnection:Disconnect() CFrameConnection = nil end
+    end
+end
+
+-- ============================================
+-- ANTI VOID SISTEMI
+-- ============================================
+
+local AntiVoidPart = nil
+local function ToggleAntiVoid(enabled)
+    Settings.AntiVoid = enabled
+    if enabled then
+        if not AntiVoidPart then
+            AntiVoidPart = Instance.new("Part")
+            AntiVoidPart.Size = Vector3.new(10000, 1, 10000)
+            AntiVoidPart.Position = Vector3.new(0, Settings.AntiVoidHeight, 0)
+            AntiVoidPart.Anchored = true
+            AntiVoidPart.Transparency = 1
+            AntiVoidPart.Name = "MavisAntiVoid"
+            AntiVoidPart.Parent = Workspace
+        end
+    else
+        if AntiVoidPart then
+            AntiVoidPart:Destroy()
+            AntiVoidPart = nil
+        end
+    end
+end
+
+-- ============================================
+-- FULLBRIGHT SISTEMI
+-- ============================================
+
+local OriginalLighting = {}
+local function ToggleFullBright(enabled)
+    Settings.FullBright = enabled
+
+    if enabled then
+        OriginalLighting.Brightness = Lighting.Brightness
+        OriginalLighting.ClockTime = Lighting.ClockTime
+        OriginalLighting.FogEnd = Lighting.FogEnd
+        OriginalLighting.GlobalShadows = Lighting.GlobalShadows
+        OriginalLighting.Ambient = Lighting.Ambient
+        OriginalLighting.OutdoorAmbient = Lighting.OutdoorAmbient
+
+        Lighting.Brightness = 2
+        Lighting.ClockTime = 14
+        Lighting.FogEnd = 100000
+        Lighting.GlobalShadows = false
+        Lighting.Ambient = Color3.fromRGB(178, 178, 178)
+        Lighting.OutdoorAmbient = Color3.fromRGB(178, 178, 178)
+
+        for _, effect in ipairs(Lighting:GetDescendants()) do
+            if effect:IsA("BloomEffect") or effect:IsA("BlurEffect") or effect:IsA("ColorCorrectionEffect") or effect:IsA("SunRaysEffect") or effect:IsA("DepthOfFieldEffect") then
+                if effect:GetAttribute("MavisOriginalEnabled") == nil then
+                    effect:SetAttribute("MavisOriginalEnabled", effect.Enabled)
+                end
+                effect.Enabled = false
+            end
+        end
+    else
+        if OriginalLighting.Brightness then
+            Lighting.Brightness = OriginalLighting.Brightness
+            Lighting.ClockTime = OriginalLighting.ClockTime
+            Lighting.FogEnd = OriginalLighting.FogEnd
+            Lighting.GlobalShadows = OriginalLighting.GlobalShadows
+            Lighting.Ambient = OriginalLighting.Ambient
+            Lighting.OutdoorAmbient = OriginalLighting.OutdoorAmbient
+        end
+
+        for _, effect in ipairs(Lighting:GetDescendants()) do
+            local orig = effect:GetAttribute("MavisOriginalEnabled")
+            if orig ~= nil then
+                effect.Enabled = orig
+            end
+        end
+    end
+end
+
+-- ============================================
+-- NO FOG SISTEMI
+-- ============================================
+
+local OriginalFog = {}
+local function ToggleNoFog(enabled)
+    Settings.NoFog = enabled
+
+    if enabled then
+        OriginalFog.FogStart = Lighting.FogStart
+        OriginalFog.FogEnd = Lighting.FogEnd
+        OriginalFog.FogColor = Lighting.FogColor
+
+        Lighting.FogStart = 0
+        Lighting.FogEnd = 9e9
+    else
+        if OriginalFog.FogStart then
+            Lighting.FogStart = OriginalFog.FogStart
+            Lighting.FogEnd = OriginalFog.FogEnd
+            Lighting.FogColor = OriginalFog.FogColor
+        end
+    end
+end
+
+-- ============================================
+-- AUTO RESPAWN SISTEMI
+-- ============================================
+
+local AutoRespawnConnection = nil
+local function ToggleAutoRespawn(enabled)
+    Settings.AutoRespawn = enabled
+    if enabled then
+        if AutoRespawnConnection then AutoRespawnConnection:Disconnect() end
+        AutoRespawnConnection = LocalPlayer.CharacterAdded:Connect(function(char)
+            local hum = char:WaitForChild("Humanoid", 10)
+            if hum then
+                hum.Died:Connect(function()
+                    if Settings.AutoRespawn then
+                        task.wait(0.5)
+                        local success = pcall(function()
+                            LocalPlayer:LoadCharacter()
+                        end)
+                        if not success then
+                            local hrp = char:FindFirstChild("HumanoidRootPart")
+                            if hrp then
+                                hrp:Destroy()
+                            end
+                        end
+                    end
+                end)
+            end
+        end)
+    else
+        if AutoRespawnConnection then AutoRespawnConnection:Disconnect() AutoRespawnConnection = nil end
+    end
+end
+
+-- ============================================
+-- HITBOX EXPANDER - [PERF] Throttle eklendi
+-- ============================================
+
+local OriginalHitboxSizes = {}
+
+local function ToggleHitboxExpander(enabled)
+    Settings.HitboxExpander = enabled
+
+    if enabled then
+        if HitboxExpanderConnection then HitboxExpanderConnection:Disconnect() end
+        -- [PERF] task.spawn ile 0.3 saniye aralikla calistir (her frame yerine)
+        HitboxExpanderConnection = task.spawn(function()
+            while Settings.HitboxExpander do
+                for _, Player in ipairs(Players:GetPlayers()) do
+                    if Player == LocalPlayer then continue end
+                    if IsTeammate(Player) then continue end
+
+                    local char = Player.Character
+                    if not char then continue end
+                    if not IsAlive(Player) then continue end
+
+                    local hrp = char:FindFirstChild("HumanoidRootPart")
+                    if hrp then
+                        if not OriginalHitboxSizes[Player] then
+                            OriginalHitboxSizes[Player] = hrp.Size
+                        end
+                        hrp.Size = Vector3.new(Settings.HitboxSize, Settings.HitboxSize, Settings.HitboxSize)
+                        hrp.Transparency = 0.7
+                        hrp.BrickColor = BrickColor.new("Really red")
+                        hrp.Material = Enum.Material.ForceField
+                        hrp.CanCollide = false
+                    end
+                end
+                task.wait(0.3) -- [PERF] Her 0.3 saniyede bir guncelle
+            end
+        end)
+    else
+        if HitboxExpanderConnection then
+            -- task.spawn ile olusturulan thread'i iptal etmek icin
+            if typeof(HitboxExpanderConnection) == "RBXScriptConnection" then
+                HitboxExpanderConnection:Disconnect()
+            end
+            HitboxExpanderConnection = nil
+        end
+        -- Boyutlari geri al
+        for Player, origSize in pairs(OriginalHitboxSizes) do
+            if Player and Player.Character then
+                local hrp = Player.Character:FindFirstChild("HumanoidRootPart")
+                if hrp then
+                    hrp.Size = origSize
+                    hrp.Transparency = 1
+                    hrp.Material = Enum.Material.Plastic
+                end
+            end
+        end
+        OriginalHitboxSizes = {}
+    end
+end
+
+-- ============================================
+-- CAMERA FOV CHANGER
+-- ============================================
+
+local OriginalCameraFOV = 70
+
+local function ToggleCameraFOV(enabled)
+    Settings.CameraFOVEnabled = enabled
+    if enabled then
+        OriginalCameraFOV = Camera.FieldOfView
+        Camera.FieldOfView = Settings.CameraFOV
+    else
+        Camera.FieldOfView = OriginalCameraFOV
+    end
+end
+
+local function UpdateCameraFOV(value)
+    Settings.CameraFOV = value
+    if Settings.CameraFOVEnabled then
+        Camera.FieldOfView = value
+    end
+end
+
+-- ============================================
+-- BUNNY HOP
+-- ============================================
+
+local function ToggleBunnyHop(enabled)
+    Settings.BunnyHop = enabled
+    if enabled then
+        if BunnyHopConnection then BunnyHopConnection:Disconnect() end
+        BunnyHopConnection = RunService.Heartbeat:Connect(function()
+            if not Settings.BunnyHop then return end
+            local char = LocalPlayer.Character
+            if not char then return end
+            local hum = char:FindFirstChildOfClass("Humanoid")
+            if not hum then return end
+
+            if hum:GetState() == Enum.HumanoidStateType.Running or
+               hum:GetState() == Enum.HumanoidStateType.RunningNoPhysics or
+               hum.FloorMaterial ~= Enum.Material.Air then
+                if hum.MoveDirection.Magnitude > 0 then
+                    hum:ChangeState(Enum.HumanoidStateType.Jumping)
+                end
+            end
+        end)
+    else
+        if BunnyHopConnection then BunnyHopConnection:Disconnect() BunnyHopConnection = nil end
+    end
+end
+
+-- ============================================
+-- KARAKTER SEFFAFLIGI
+-- ============================================
+
+local function ApplyCharTransparency(amount)
+    local char = LocalPlayer.Character
+    if not char then return end
+
+    for _, part in ipairs(char:GetDescendants()) do
+        if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" then
+            part.Transparency = amount
+        elseif part:IsA("Decal") or part:IsA("Texture") then
+            part.Transparency = amount
+        end
+    end
+
+    local head = char:FindFirstChild("Head")
+    if head then
+        local face = head:FindFirstChildOfClass("Decal")
+        if face then
+            face.Transparency = amount
+        end
+    end
+end
+
+local function ToggleCharTransparency(enabled)
+    Settings.CharTransparency = enabled
+    if enabled then
+        ApplyCharTransparency(Settings.CharTransparencyAmount)
+    else
+        ApplyCharTransparency(0)
+    end
+end
+
+-- ============================================
+-- YERCEKIMI DEGISTIRME
+-- ============================================
+
+local OriginalGravity = 196.2
+
+local function ToggleGravity(enabled)
+    Settings.GravityEnabled = enabled
+    if enabled then
+        OriginalGravity = Workspace.Gravity
+        Workspace.Gravity = Settings.GravityAmount
+    else
+        Workspace.Gravity = OriginalGravity
+    end
+end
+
+local function UpdateGravity(value)
+    Settings.GravityAmount = value
+    if Settings.GravityEnabled then
+        Workspace.Gravity = value
+    end
+end
+
+-- ============================================
+-- SAAT DEGISTIRME
+-- ============================================
+
+local OriginalClockTime = 14
+
+local function ToggleTime(enabled)
+    Settings.TimeEnabled = enabled
+    if enabled then
+        OriginalClockTime = Lighting.ClockTime
+        Lighting.ClockTime = Settings.TimeValue
+    else
+        Lighting.ClockTime = OriginalClockTime
+    end
+end
+
+local function UpdateTime(value)
+    Settings.TimeValue = value
+    if Settings.TimeEnabled then
+        Lighting.ClockTime = value
+    end
+end
+
+-- ============================================
+-- SPIN BOT
+-- ============================================
+
+local function ToggleSpinBot(enabled)
+    Settings.SpinBot = enabled
+    if enabled then
+        if SpinBotConnection then SpinBotConnection:Disconnect() end
+        SpinBotConnection = RunService.Heartbeat:Connect(function(dt)
+            if not Settings.SpinBot then return end
+            local char = LocalPlayer.Character
+            if not char then return end
+            local hrp = char:FindFirstChild("HumanoidRootPart")
+            if hrp then
+                hrp.CFrame = hrp.CFrame * CFrame.Angles(0, math.rad(Settings.SpinBotSpeed * 360 * dt), 0)
+            end
+        end)
+    else
+        if SpinBotConnection then SpinBotConnection:Disconnect() SpinBotConnection = nil end
+    end
+end
+
+-- ============================================
+-- SUNUCU LINKINI KOPYALA
+-- ============================================
+
+local function CopyServerLink()
+    local link = "roblox://placeId=" .. tostring(game.PlaceId) .. "&gameInstanceId=" .. tostring(game.JobId)
+    if setclipboard then
+        setclipboard(link)
+        Rayfield:Notify({Title = "Kopyalandi", Content = "Sunucu linki panoya kopyalandi!", Duration = 3})
+    elseif toclipboard then
+        toclipboard(link)
+        Rayfield:Notify({Title = "Kopyalandi", Content = "Sunucu linki panoya kopyalandi!", Duration = 3})
+    else
+        Rayfield:Notify({Title = "Hata", Content = "Clipboard desteklenmiyor. Link: " .. link, Duration = 5})
+    end
+end
+
+-- ============================================
+-- ESP SISTEMI
+-- ============================================
+
+local function CreateESPForPlayer(player)
+    if player == LocalPlayer then return end
+    if ESPObjects[player] then return end
+
+    local espData = {
+        Box = Drawing.new("Square"),
+        Name = Drawing.new("Text"),
+        Health = Drawing.new("Text"),
+        Distance = Drawing.new("Text"),
+        Tracer = Drawing.new("Line"),
+        Weapon = Drawing.new("Text"),
+    }
+
+    espData.Box.Thickness = 2
+    espData.Box.Color = Settings.ESPColor
+    espData.Box.Transparency = 1
+    espData.Box.Filled = false
+    espData.Box.Visible = false
+
+    espData.Name.Size = 14
+    espData.Name.Color = Color3.fromRGB(255, 255, 255)
+    espData.Name.Outline = true
+    espData.Name.OutlineColor = Color3.fromRGB(0, 0, 0)
+    espData.Name.Center = true
+    espData.Name.Font = 2
+    espData.Name.Visible = false
+
+    espData.Health.Size = 13
+    espData.Health.Color = Color3.fromRGB(0, 255, 0)
+    espData.Health.Outline = true
+    espData.Health.OutlineColor = Color3.fromRGB(0, 0, 0)
+    espData.Health.Center = true
+    espData.Health.Font = 2
+    espData.Health.Visible = false
+
+    espData.Distance.Size = 12
+    espData.Distance.Color = Color3.fromRGB(200, 200, 200)
+    espData.Distance.Outline = true
+    espData.Distance.OutlineColor = Color3.fromRGB(0, 0, 0)
+    espData.Distance.Center = true
+    espData.Distance.Font = 2
+    espData.Distance.Visible = false
+
+    espData.Tracer.Thickness = 1.5
+    espData.Tracer.Color = Settings.ESPColor
+    espData.Tracer.Transparency = 1
+    espData.Tracer.Visible = false
+
+    espData.Weapon.Size = 12
+    espData.Weapon.Color = Color3.fromRGB(255, 200, 0)
+    espData.Weapon.Outline = true
+    espData.Weapon.OutlineColor = Color3.fromRGB(0, 0, 0)
+    espData.Weapon.Center = true
+    espData.Weapon.Font = 2
+    espData.Weapon.Visible = false
+
+    ESPObjects[player] = espData
+end
+
+local function RemoveESPForPlayer(player)
+    local espData = ESPObjects[player]
+    if espData then
+        for _, drawing in pairs(espData) do
+            if drawing and drawing.Remove then drawing:Remove() end
+        end
+        ESPObjects[player] = nil
+    end
+end
+
+local function CreateESP()
+    for _, player in ipairs(Players:GetPlayers()) do
+        CreateESPForPlayer(player)
+    end
+end
+
+local function DestroyESP()
+    for player, _ in pairs(ESPObjects) do
+        RemoveESPForPlayer(player)
+    end
+    ESPObjects = {}
+end
+
+local function UpdateESPColor()
+    for _, espData in pairs(ESPObjects) do
+        if espData.Box then espData.Box.Color = Settings.ESPColor end
+        if espData.Tracer then espData.Tracer.Color = Settings.ESPColor end
+    end
+end
+
+local function UpdateESP()
+    for player, espData in pairs(ESPObjects) do
+        local char = player.Character
+        local shouldHide = false
+
+        if not char or not IsAlive(player) or not Settings.ESP then shouldHide = true end
+        if not shouldHide and IsTeammate(player) then shouldHide = true end
+
+        if shouldHide then
+            for _, drawing in pairs(espData) do drawing.Visible = false end
+            continue
+        end
+
+        local hrp = char:FindFirstChild("HumanoidRootPart")
+        local head = char:FindFirstChild("Head")
+        local hum = char:FindFirstChildOfClass("Humanoid")
+
+        if not hrp or not head or not hum then
+            for _, drawing in pairs(espData) do drawing.Visible = false end
+            continue
+        end
+
+        local rootPos, rootOnScreen = Camera:WorldToViewportPoint(hrp.Position)
+        if not rootOnScreen then
+            for _, drawing in pairs(espData) do drawing.Visible = false end
+            continue
+        end
+
+        local topPos = Camera:WorldToViewportPoint((hrp.CFrame * CFrame.new(0, 3, 0)).Position)
+        local bottomPos = Camera:WorldToViewportPoint((hrp.CFrame * CFrame.new(0, -4.5, 0)).Position)
+        local height = math.abs(bottomPos.Y - topPos.Y)
+        local width = height * 0.55
+
+        if Settings.ESPShowBox then
+            espData.Box.Size = Vector2.new(width, height)
+            espData.Box.Position = Vector2.new(rootPos.X - width / 2, topPos.Y)
+            espData.Box.Color = Settings.ESPColor
+            espData.Box.Visible = true
+        else
+            espData.Box.Visible = false
+        end
+
+        if Settings.ESPShowName then
+            espData.Name.Text = player.DisplayName .. " [@" .. player.Name .. "]"
+            espData.Name.Position = Vector2.new(rootPos.X, topPos.Y - 18)
+            espData.Name.Visible = true
+        else
+            espData.Name.Visible = false
+        end
+
+        if Settings.ESPShowHealth then
+            local healthPercent = math.floor((hum.Health / hum.MaxHealth) * 100)
+            espData.Health.Text = tostring(healthPercent) .. "% HP"
+            local r = math.clamp(1 - (hum.Health / hum.MaxHealth), 0, 1)
+            local g = math.clamp(hum.Health / hum.MaxHealth, 0, 1)
+            espData.Health.Color = Color3.new(r, g, 0)
+            espData.Health.Position = Vector2.new(rootPos.X, bottomPos.Y + 2)
+            espData.Health.Visible = true
+        else
+            espData.Health.Visible = false
+        end
+
+        if Settings.ESPShowDistance then
+            local localChar = LocalPlayer.Character
+            if localChar and localChar:FindFirstChild("HumanoidRootPart") then
+                local dist = (hrp.Position - localChar.HumanoidRootPart.Position).Magnitude
+                espData.Distance.Text = math.floor(dist) .. " studs"
+                espData.Distance.Position = Vector2.new(rootPos.X, bottomPos.Y + 16)
+                espData.Distance.Visible = true
+            else
+                espData.Distance.Visible = false
+            end
+        else
+            espData.Distance.Visible = false
+        end
+
+        if Settings.ESPShowTracer then
+            local fromPos
+            if Settings.ESPTracerOrigin == "Bottom" then
+                fromPos = Vector2.new(Camera.ViewportSize.X / 2, Camera.ViewportSize.Y)
+            elseif Settings.ESPTracerOrigin == "Center" then
+                fromPos = Vector2.new(Camera.ViewportSize.X / 2, Camera.ViewportSize.Y / 2)
+            else
+                fromPos = UserInputService:GetMouseLocation()
+            end
+            espData.Tracer.From = fromPos
+            espData.Tracer.To = Vector2.new(rootPos.X, bottomPos.Y)
+            espData.Tracer.Color = Settings.ESPColor
+            espData.Tracer.Visible = true
+        else
+            espData.Tracer.Visible = false
+        end
+
+        if Settings.ESPShowWeapon then
+            local toolName = GetToolName(char)
+            if toolName then
+                espData.Weapon.Text = "[" .. toolName .. "]"
+                espData.Weapon.Position = Vector2.new(rootPos.X, bottomPos.Y + 30)
+                espData.Weapon.Visible = true
+            else
+                espData.Weapon.Visible = false
+            end
+        else
+            espData.Weapon.Visible = false
+        end
+    end
+end
+
+-- ============================================
+-- SKELETON ESP SISTEMI (Gelistirilmis R6/R15)
+-- ============================================
+
+local BoneConnections = {
+    {"Head", "UpperTorso"},
+    {"UpperTorso", "LowerTorso"},
+    {"UpperTorso", "LeftUpperArm"},
+    {"LeftUpperArm", "LeftLowerArm"},
+    {"LeftLowerArm", "LeftHand"},
+    {"UpperTorso", "RightUpperArm"},
+    {"RightUpperArm", "RightLowerArm"},
+    {"RightLowerArm", "RightHand"},
+    {"LowerTorso", "LeftUpperLeg"},
+    {"LeftUpperLeg", "LeftLowerLeg"},
+    {"LeftLowerLeg", "LeftFoot"},
+    {"LowerTorso", "RightUpperLeg"},
+    {"RightUpperLeg", "RightLowerLeg"},
+    {"RightLowerLeg", "RightFoot"},
+}
+
+local BoneConnectionsR6 = {
+    {"Head", "Torso"},
+    {"Torso", "Left Arm"},
+    {"Torso", "Right Arm"},
+    {"Torso", "Left Leg"},
+    {"Torso", "Right Leg"},
+}
+
+local MAX_BONES = 14
+
+local function CreateSkeletonForPlayer(player)
+    if player == LocalPlayer then return end
+    if SkeletonObjects[player] then return end
+
+    local bones = {}
+    for i = 1, MAX_BONES do
+        local line = Drawing.new("Line")
+        line.Thickness = 1.5
+        line.Color = Settings.SkeletonColor
+        line.Transparency = 1
+        line.Visible = false
+        bones[i] = line
+    end
+    SkeletonObjects[player] = bones
+end
+
+local function RemoveSkeletonForPlayer(player)
+    if SkeletonObjects[player] then
+        for _, line in ipairs(SkeletonObjects[player]) do
+            if line and line.Remove then line:Remove() end
+        end
+        SkeletonObjects[player] = nil
+    end
+end
+
+local function CreateSkeletons()
+    for _, player in ipairs(Players:GetPlayers()) do
+        CreateSkeletonForPlayer(player)
+    end
+end
+
+local function DestroySkeletons()
+    for player, _ in pairs(SkeletonObjects) do
+        RemoveSkeletonForPlayer(player)
+    end
+    SkeletonObjects = {}
+end
+
+local function UpdateSkeletons()
+    for player, bones in pairs(SkeletonObjects) do
+        local char = player.Character
+        local shouldHide = false
+
+        if not char or not IsAlive(player) or not Settings.SkeletonESP then shouldHide = true end
+        if not shouldHide and IsTeammate(player) then shouldHide = true end
+
+        if shouldHide then
+            for _, line in ipairs(bones) do line.Visible = false end
+            continue
+        end
+
+        local isR15Char = IsR15(char)
+        local connections = isR15Char and BoneConnections or BoneConnectionsR6
+
+        for i, connection in ipairs(connections) do
+            local line = bones[i]
+            if not line then continue end
+
+            local part1 = char:FindFirstChild(connection[1])
+            local part2 = char:FindFirstChild(connection[2])
+
+            if part1 and part2 then
+                local pos1, onScreen1 = Camera:WorldToViewportPoint(part1.Position)
+                local pos2, onScreen2 = Camera:WorldToViewportPoint(part2.Position)
+
+                if onScreen1 and onScreen2 then
+                    line.From = Vector2.new(pos1.X, pos1.Y)
+                    line.To = Vector2.new(pos2.X, pos2.Y)
+                    line.Color = Settings.SkeletonColor
+                    line.Visible = true
+                else
+                    line.Visible = false
+                end
+            else
+                line.Visible = false
+            end
+        end
+
+        for i = #connections + 1, MAX_BONES do
+            if bones[i] then bones[i].Visible = false end
+        end
+    end
+end
+
+-- ============================================
+-- HEAD DOT SISTEMI
+-- ============================================
+
+local function CreateHeadDotForPlayer(player)
+    if player == LocalPlayer then return end
+    if HeadDots[player] then return end
+
+    local dot = Drawing.new("Circle")
+    dot.NumSides = 30
+    dot.Radius = Settings.HeadDotSize
+    dot.Color = Settings.HeadDotColor
+    dot.Transparency = 1
+    dot.Filled = true
+    dot.Visible = false
+    HeadDots[player] = dot
+end
+
+local function RemoveHeadDotForPlayer(player)
+    if HeadDots[player] then
+        HeadDots[player]:Remove()
+        HeadDots[player] = nil
+    end
+end
+
+local function CreateHeadDots()
+    for _, player in ipairs(Players:GetPlayers()) do
+        CreateHeadDotForPlayer(player)
+    end
+end
+
+local function DestroyHeadDots()
+    for player, _ in pairs(HeadDots) do
+        RemoveHeadDotForPlayer(player)
+    end
+    HeadDots = {}
+end
+
+local function UpdateHeadDots()
+    for player, dot in pairs(HeadDots) do
+        local char = player.Character
+        local shouldHide = false
+
+        if not char or not IsAlive(player) or not Settings.HeadDot then shouldHide = true end
+        if not shouldHide and IsTeammate(player) then shouldHide = true end
+
+        if shouldHide then
+            dot.Visible = false
+            continue
+        end
+
+        local head = char:FindFirstChild("Head")
+        if head then
+            local pos, onScreen = Camera:WorldToViewportPoint(head.Position)
+            if onScreen then
+                dot.Position = Vector2.new(pos.X, pos.Y)
+                dot.Radius = Settings.HeadDotSize
+                dot.Color = Settings.HeadDotColor
+                dot.Visible = true
+            else
+                dot.Visible = false
+            end
+        else
+            dot.Visible = false
+        end
+    end
+end
+
+-- ============================================
+-- HIGHLIGHT SISTEMI (CoreGui)
+-- ============================================
+
+local HighlightFolder = Instance.new("Folder")
+HighlightFolder.Name = "MavisHighlights"
+pcall(function()
+    HighlightFolder.Parent = CoreGui
+end)
+if not HighlightFolder.Parent then
+    HighlightFolder.Parent = LocalPlayer:WaitForChild("PlayerGui")
+end
+
+local function CreateHighlightForPlayer(player)
+    if player == LocalPlayer then return end
+    if Highlights[player] then
+        pcall(function() Highlights[player]:Destroy() end)
+        Highlights[player] = nil
+    end
+
+    local char = player.Character
+    if not char then return end
+
+    local highlight = Instance.new("Highlight")
+    highlight.Name = "MavisHL_" .. player.Name
+    highlight.FillColor = Settings.HighColor
+    highlight.OutlineColor = Settings.HighColor
+    highlight.FillTransparency = Settings.HighFillTransparency
+    highlight.OutlineTransparency = Settings.HighOutlineTransparency
+    highlight.Adornee = char
+    highlight.Parent = HighlightFolder
+    Highlights[player] = highlight
+end
+
+local function RemoveHighlightForPlayer(player)
+    if Highlights[player] then
+        pcall(function() Highlights[player]:Destroy() end)
+        Highlights[player] = nil
+    end
+end
+
+local function CreateHighlights()
+    for _, player in ipairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer then
+            CreateHighlightForPlayer(player)
+        end
+    end
+end
+
+local function DestroyHighlights()
+    for player, highlight in pairs(Highlights) do
+        pcall(function() highlight:Destroy() end)
+    end
+    Highlights = {}
+end
+
+local function UpdateHighlightColor()
+    for _, highlight in pairs(Highlights) do
+        if highlight and highlight.Parent then
+            highlight.FillColor = Settings.HighColor
+            highlight.OutlineColor = Settings.HighColor
+            highlight.FillTransparency = Settings.HighFillTransparency
+            highlight.OutlineTransparency = Settings.HighOutlineTransparency
+        end
+    end
+end
+
+local function UpdateHighlightAdornees()
+    for _, player in ipairs(Players:GetPlayers()) do
+        if player == LocalPlayer then continue end
+        local highlight = Highlights[player]
+        if highlight then
+            local char = player.Character
+            if char and highlight.Adornee ~= char then
+                highlight.Adornee = char
+            elseif not char then
+                highlight.Adornee = nil
+            end
+        elseif Settings.Highlight and player.Character then
+            CreateHighlightForPlayer(player)
+        end
+    end
+end
+
+-- ============================================
+-- TRIGGERBOT - [PERF] Tamamen yeniden yazildi
+-- ============================================
+
+local function IsHoldingTool()
+    local char = LocalPlayer.Character
+    if not char then return false end
+    for _, child in ipairs(char:GetChildren()) do
+        if child:IsA("Tool") then
+            return true
+        end
+    end
+    return false
+end
+
+-- [PERF] IsGuiOpen basitlestirildi - gereksiz GUI iterasyonu kaldirildi
+local function IsGuiOpen()
+    -- TextBox'a yaziyorsa ateslemez
+    local focused = UserInputService:GetFocusedTextBox()
+    if focused then return true end
+    return false
+end
+
+local function DoTriggerbot()
+    if not Settings.Triggerbot then return end
+    -- [FIX] Delay kontrolu buradan kaldirildi, loop'ta task.wait ile hallediliyor
+
+    -- GUI aciksa ateslemez
+    if IsGuiOpen() then return end
+
+    -- Elinde silah/tool yoksa ateslemez
+    if Settings.TriggerbotRequireTool and not IsHoldingTool() then return end
+
+    -- Oyuncu olmus ise ateslemez
+    if not IsAlive(LocalPlayer) then return end
+
+    local mousePos = UserInputService:GetMouseLocation()
+    local ray = Camera:ViewportPointToRay(mousePos.X, mousePos.Y)
+    local params = RaycastParams.new()
+    params.FilterType = Enum.RaycastFilterType.Exclude
+    params.FilterDescendantsInstances = {LocalPlayer.Character or Instance.new("Folder")}
+
+    local result = Workspace:Raycast(ray.Origin, ray.Direction * 1000, params)
+    if result and result.Instance then
+        local hitChar = result.Instance:FindFirstAncestorOfClass("Model")
+        if hitChar and hitChar ~= LocalPlayer.Character then
+            local hum = hitChar:FindFirstChildOfClass("Humanoid")
+            if hum and hum.Health > 0 then
+                local hitPlayer = Players:GetPlayerFromCharacter(hitChar)
+                if hitPlayer and IsTeammate(hitPlayer) then return end
+                if hitPlayer then
+                    pcall(mouse1click) -- [FIX] pcall eklendi
+                    return
+                end
+            end
+        end
+    end
+
+    -- Fallback
+    if Settings.TriggerbotFallback then
+        if UserInputService.MouseBehavior ~= Enum.MouseBehavior.LockCenter then
+            return
+        end
+
+        local screenCenter = Camera.ViewportSize / 2
+        local closestScreenDist = 12 -- [PERF] 15'ten 12'ye dusuruldu
+
+        -- [PERF] Lokal karakter pozisyonunu once al (mesafe on-filtresi icin)
+        local localChar = LocalPlayer.Character
+        local localHRP = localChar and localChar:FindFirstChild("HumanoidRootPart")
+
+        for _, Player in ipairs(Players:GetPlayers()) do
+            if Player == LocalPlayer then continue end
+            if not IsAlive(Player) then continue end
+            if IsTeammate(Player) then continue end
+
+            local char = Player.Character
+            if not char then continue end
+
+            -- [PERF] Mesafe on-filtresi: 500 stud'dan uzaktakileri atla
+            if localHRP then
+                local enemyHRP = char:FindFirstChild("HumanoidRootPart")
+                if enemyHRP and (enemyHRP.Position - localHRP.Position).Magnitude > 500 then
+                    continue
+                end
+            end
+
+            local targetParts = {"Head", "UpperTorso", "Torso"}
+            for _, partName in ipairs(targetParts) do
+                local part = char:FindFirstChild(partName)
+                if part then
+                    local screenPos, onScreen = Camera:WorldToViewportPoint(part.Position)
+                    if onScreen then
+                        local dist = (Vector2.new(screenPos.X, screenPos.Y) - Vector2.new(screenCenter.X, screenCenter.Y)).Magnitude
+                        if dist < closestScreenDist then
+                            if IsVisible(part) then
+                                pcall(mouse1click) -- [FIX] pcall eklendi
+                                return
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+end
+
+-- [PERF] Triggerbot ayri throttled dongu - RenderStepped'den cikarildi
+local function StartTriggerbotLoop()
+    if TriggerbotThread then
+        pcall(function() task.cancel(TriggerbotThread) end)
+    end
+    TriggerbotThread = task.spawn(function()
+        while true do
+            if Settings.Triggerbot then
+                pcall(DoTriggerbot) -- [FIX] pcall ile sar
+            end
+            task.wait(math.max(Settings.TriggerbotDelay, 0.033)) -- [PERF] Minimum 33ms (~30fps)
+        end
+    end)
+end
+StartTriggerbotLoop()
+
+-- ============================================
+-- ANTI-AFK
+-- ============================================
+
+local function SetupAntiAFK()
+    if AntiAFKConnection then AntiAFKConnection:Disconnect() end
+    AntiAFKConnection = LocalPlayer.Idled:Connect(function()
+        if Settings.AntiAFK then
+            VirtualUser:CaptureController()
+            VirtualUser:ClickButton2(Vector2.zero)
+        end
+    end)
+end
+SetupAntiAFK()
+
+-- ============================================
+-- CHAT SPAM
+-- ============================================
+
+local ChatSpamThread = nil
+local function ToggleChatSpam(enabled)
+    Settings.ChatSpam = enabled
+    if enabled then
+        ChatSpamThread = task.spawn(function()
+            while Settings.ChatSpam do
+                pcall(function()
+                    -- [FIX] Hem eski hem yeni chat sistemi destegi
+                    local chatEvents = game:GetService("ReplicatedStorage"):FindFirstChild("DefaultChatSystemChatEvents")
+                    if chatEvents then
+                        local sayMsg = chatEvents:FindFirstChild("SayMessageRequest")
+                        if sayMsg then
+                            sayMsg:FireServer(Settings.ChatSpamMessage, "All")
+                        end
+                    else
+                        -- TextChatService (yeni sistem)
+                        local tcs = game:GetService("TextChatService")
+                        local channels = tcs:FindFirstChild("TextChannels")
+                        if channels then
+                            local rbxGeneral = channels:FindFirstChild("RBXGeneral")
+                            if rbxGeneral then
+                                rbxGeneral:SendAsync(Settings.ChatSpamMessage)
+                            end
+                        end
+                    end
+                end)
+                task.wait(Settings.ChatSpamDelay)
+            end
+        end)
+    end
+end
+
+-- ============================================
+-- JOIN/LEAVE BILDIRIM
+-- ============================================
+
+local JoinConnection = nil
+local LeaveConnection = nil
+local function ToggleJoinLeaveNotify(enabled)
+    Settings.JoinLeaveNotify = enabled
+    if enabled then
+        if JoinConnection then JoinConnection:Disconnect() end
+        if LeaveConnection then LeaveConnection:Disconnect() end
+
+        JoinConnection = Players.PlayerAdded:Connect(function(player)
+            if Settings.JoinLeaveNotify then
+                Rayfield:Notify({
+                    Title = "Oyuncu Katildi",
+                    Content = player.DisplayName .. " (@" .. player.Name .. ") sunucuya katildi.",
+                    Duration = 3
+                })
+            end
+        end)
+
+        LeaveConnection = Players.PlayerRemoving:Connect(function(player)
+            if Settings.JoinLeaveNotify then
+                Rayfield:Notify({
+                    Title = "Oyuncu Ayrildi",
+                    Content = player.DisplayName .. " (@" .. player.Name .. ") sunucudan ayrildi.",
+                    Duration = 3
+                })
+            end
+        end)
+    else
+        if JoinConnection then JoinConnection:Disconnect() JoinConnection = nil end
+        if LeaveConnection then LeaveConnection:Disconnect() LeaveConnection = nil end
+    end
+end
+
+-- ============================================
+-- KARAKTER EVENT HANDLER
+-- ============================================
+
+LocalPlayer.CharacterAdded:Connect(function(char)
+    char:WaitForChild("Humanoid")
+    task.wait(0.5)
+    if Settings.WalkSpeed ~= 16 then UpdateSpeed() end
+    if Settings.JumpPower ~= 50 then UpdateJump() end
+
+    if Settings.Fly then
+        ToggleFly(false)
+        task.wait(0.3)
+        ToggleFly(true)
+    end
+
+    if Settings.Highlight then
+        task.wait(0.5)
+        UpdateHighlightAdornees()
+    end
+
+    if Settings.CharTransparency then
+        task.wait(0.3)
+        ApplyCharTransparency(Settings.CharTransparencyAmount)
+    end
+
+    if Settings.CameraFOVEnabled then
+        Camera.FieldOfView = Settings.CameraFOV
+    end
+end)
+
+Players.PlayerAdded:Connect(function(player)
+    if Settings.ESP then CreateESPForPlayer(player) end
+    if Settings.SkeletonESP then CreateSkeletonForPlayer(player) end
+    if Settings.HeadDot then CreateHeadDotForPlayer(player) end
+
+    player.CharacterAdded:Connect(function()
+        task.wait(0.5)
+        if Settings.Highlight then
+            CreateHighlightForPlayer(player)
+        end
+    end)
+end)
+
+Players.PlayerRemoving:Connect(function(player)
+    RemoveESPForPlayer(player)
+    RemoveHighlightForPlayer(player)
+    RemoveSkeletonForPlayer(player)
+    RemoveHeadDotForPlayer(player)
+    OriginalHitboxSizes[player] = nil
+end)
+
+for _, player in ipairs(Players:GetPlayers()) do
+    if player ~= LocalPlayer then
+        player.CharacterAdded:Connect(function()
+            task.wait(0.5)
+            if Settings.Highlight then
+                CreateHighlightForPlayer(player)
+            end
+        end)
+    end
+end
+
+-- ============================================
+-- INPUT HANDLER
+-- ============================================
+
+UserInputService.InputBegan:Connect(function(input, gpe)
+    if gpe then return end
+
+    if Settings.Aimbot and IsAimInput(input) then
+        Aiming = true
+    end
+
+    if Settings.SpeedBoost and input.KeyCode == Settings.SpeedBoostKey then
+        SpeedBoostActive = true
+        local char = LocalPlayer.Character
+        if char then
+            local hum = char:FindFirstChildOfClass("Humanoid")
+            if hum then
+                hum.WalkSpeed = Settings.WalkSpeed + Settings.SpeedBoostAmount
+            end
+        end
+    end
+
+    if Settings.TeleportToMouse and input.KeyCode == Settings.TeleportToMouseKey then
+        local char = LocalPlayer.Character
+        if char and char:FindFirstChild("HumanoidRootPart") then
+            local mouseHit = Mouse.Hit
+            if mouseHit then
+                char.HumanoidRootPart.CFrame = mouseHit + Vector3.new(0, 3, 0)
+            end
+        end
+    end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+    if Settings.Aimbot and IsAimInput(input) then
+        Aiming = false
+        if not Settings.StickyAim then
+            CurrentTarget = nil
+        end
+    end
+
+    if Settings.SpeedBoost and input.KeyCode == Settings.SpeedBoostKey then
+        SpeedBoostActive = false
+        local char = LocalPlayer.Character
+        if char then
+            local hum = char:FindFirstChildOfClass("Humanoid")
+            if hum then
+                hum.WalkSpeed = Settings.WalkSpeed
+            end
+        end
+    end
+end)
+
+-- ============================================
+-- [PERF] ANA RENDER DONGUSU - Sadece hafif gorsel guncellemeler + Aimbot
+-- ============================================
+
+Connections.RenderLoop = RunService.RenderStepped:Connect(function()
+    -- FOV Circle (hafif)
+    FOVCircle.Position = UserInputService:GetMouseLocation()
+    FOVCircle.Radius = Settings.FOV
+    FOVCircle.Visible = Settings.FOVCircle
+    FOVCircle.Color = Settings.FOVCircleColor
+
+    -- Crosshair (hafif)
+    UpdateCrosshair()
+
+    -- HUD (hafif)
+    UpdateHUD()
+
+    -- Camera FOV (hafif)
+    if Settings.CameraFOVEnabled then
+        Camera.FieldOfView = Settings.CameraFOV
+    end
+
+    -- ==================
+    -- AIMBOT (kamera kontrolu - RenderStepped'de kalmali)
+    -- ==================
+    if Settings.Aimbot and Aiming then
+        if Settings.StickyAim and CurrentTarget then
+            local stillValid = false
+            if CurrentTarget.Player and IsAlive(CurrentTarget.Player) and CurrentTarget.Part and CurrentTarget.Part.Parent then
+                stillValid = true
+            end
+            if not stillValid then
+                CurrentTarget = GetClosestTarget()
+            end
+        else
+            CurrentTarget = GetClosestTarget()
+        end
+
+        if Settings.AutoSwitchTarget and CurrentTarget then
+            if not IsAlive(CurrentTarget.Player) then
+                CurrentTarget = GetClosestTarget()
+            end
+        end
+
+        if CurrentTarget and CurrentTarget.Part then
+            local shouldAim = true
+            if Settings.HitChance < 100 then
+                shouldAim = (math.random(1, 100) <= Settings.HitChance)
+            end
+
+            if shouldAim then
+                local PredictedPos = CurrentTarget.Part.Position
+
+                if Settings.Prediction then
+                    local predTime = Settings.PredictionAmount
+                    if Settings.PingPred then
+                        local success, ping = pcall(function()
+                            return LocalPlayer:GetNetworkPing()
+                        end)
+                        if success and ping then
+                            predTime = predTime + ping
+                        end
+                    end
+                    local Root = CurrentTarget.Character and CurrentTarget.Character:FindFirstChild("HumanoidRootPart")
+                    if Root and Root:IsA("BasePart") then
+                        PredictedPos = PredictedPos + (Root.AssemblyLinearVelocity * predTime)
+                    end
+                end
+
+                local NewCFrame = CFrame.lookAt(Camera.CFrame.Position, PredictedPos)
+                Camera.CFrame = Camera.CFrame:Lerp(NewCFrame, Settings.Smoothness)
+            end
+        end
+
+        -- Aim Lock Gostergesi (hafif)
+        if Settings.AimLockIndicator and CurrentTarget and CurrentTarget.Part then
+            local screenPos, onScreen = Camera:WorldToViewportPoint(CurrentTarget.Part.Position)
+            if onScreen then
+                AimLockLine.From = UserInputService:GetMouseLocation()
+                AimLockLine.To = Vector2.new(screenPos.X, screenPos.Y)
+                AimLockLine.Color = Settings.AimLockColor
+                AimLockLine.Visible = true
+            else
+                AimLockLine.Visible = false
+            end
+        else
+            AimLockLine.Visible = false
+        end
+    else
+        AimLockLine.Visible = false
+    end
+
+    -- [PERF] Triggerbot BURADAN KALDIRILDI - ayri thread'de calisiyor
+
+    -- Freeze Character (hafif)
+    if Settings.FreezeChar then
+        local char = LocalPlayer.Character
+        if char and char:FindFirstChild("HumanoidRootPart") then
+            char.HumanoidRootPart.Anchored = true
+        end
+    end
+end)
+
+-- ============================================
+-- [PERF] HEARTBEAT DONGUSU - ESP, Skeleton, HeadDot (agir isler)
+-- ============================================
+
+local heartbeatFrameCounter = 0 -- [FIX] Ayri sayac
+local lastHighlightUpdate = 0 -- [FIX] tick() bazli zamanlama
+
+Connections.HeartbeatLoop = RunService.Heartbeat:Connect(function()
+    heartbeatFrameCounter = heartbeatFrameCounter + 1
+
+    -- [PERF] ESP, Skeleton, HeadDot her 2 frame'de bir guncelle
+    if heartbeatFrameCounter % 2 == 0 then
+        if Settings.ESP then UpdateESP() end
+        if Settings.SkeletonESP then UpdateSkeletons() end
+        if Settings.HeadDot then UpdateHeadDots() end
+    end
+
+    -- [FIX] Highlight adornee guncellemesi - tick() bazli (her 2 saniyede bir)
+    if Settings.Highlight and tick() - lastHighlightUpdate > 2 then
+        lastHighlightUpdate = tick()
+        UpdateHighlightAdornees()
+    end
+end)
+
+-- ============================================
+-- ============================================
+-- ARAYUZ (TABS)
+-- ============================================
+-- ============================================
+
+-- ////////////////////////////////////////////////////
+-- TAB 1: COMBAT
+-- ////////////////////////////////////////////////////
+
+local CombatTab = Window:CreateTab("Combat")
+
+CombatTab:CreateSection("Aimbot")
+
+CombatTab:CreateToggle({
+    Name = "Aimbot",
+    CurrentValue = false,
+    Flag = "AimbotToggle",
+    Callback = function(v) Settings.Aimbot = v end,
+})
+
+CombatTab:CreateDropdown({
+    Name = "Aimbot Tusu",
+    Options = {"Q", "E", "R", "F", "T", "G", "CapsLock", "LeftShift", "LeftControl", "MouseButton1", "MouseButton2"},
+    CurrentOption = {"Q"},
+    MultiSelection = false,
+    Flag = "AimKeySelect",
+    Callback = function(Option)
+        local sel = Option[1] or Option
+        if sel == "MouseButton1" then
+            Settings.AimKey = nil
+            Settings.AimUserInputType = Enum.UserInputType.MouseButton1
+        elseif sel == "MouseButton2" then
+            Settings.AimKey = nil
+            Settings.AimUserInputType = Enum.UserInputType.MouseButton2
+        else
+            Settings.AimUserInputType = nil
+            Settings.AimKey = Enum.KeyCode[sel]
+        end
+    end,
+})
+
+CombatTab:CreateSlider({
+    Name = "FOV Yaricapi",
+    Range = {10, 800},
+    Increment = 5,
+    Suffix = "px",
+    CurrentValue = 120,
+    Flag = "FOVSlider",
+    Callback = function(v)
+        Settings.FOV = v
+        FOVCircle.Radius = v
+    end,
+})
+
+CombatTab:CreateSlider({
+    Name = "Smoothness",
+    Range = {1, 100},
+    Increment = 1,
+    Suffix = "%",
+    CurrentValue = 15,
+    Flag = "SmoothSlider",
+    Callback = function(v) Settings.Smoothness = v / 100 end,
+})
+
+CombatTab:CreateDropdown({
+    Name = "Hedef Bolge",
+    Options = {"Head", "UpperTorso", "Torso", "HumanoidRootPart"},
+    CurrentOption = {"Head"},
+    MultiSelection = false,
+    Flag = "TargetPartSelect",
+    Callback = function(Option) Settings.TargetPart = Option[1] or Option end,
+})
+
+CombatTab:CreateSlider({
+    Name = "Isabet Sansi",
+    Range = {1, 100},
+    Increment = 1,
+    Suffix = "%",
+    CurrentValue = 100,
+    Flag = "HitChanceSlider",
+    Callback = function(v) Settings.HitChance = v end,
+})
+
+CombatTab:CreateSection("Aimbot Kontrolleri")
+
+CombatTab:CreateToggle({
+    Name = "Takim Kontrolu",
+    CurrentValue = false,
+    Flag = "TeamCheckToggle",
+    Callback = function(v) Settings.TeamCheck = v end,
+})
+
+CombatTab:CreateToggle({
+    Name = "Gorunurluk Kontrolu",
+    CurrentValue = false,
+    Flag = "VisibleCheckToggle",
+    Callback = function(v) Settings.VisibleCheck = v end,
+})
+
+CombatTab:CreateToggle({
+    Name = "Sticky Aim (Hedefe Yapisma)",
+    CurrentValue = false,
+    Flag = "StickyAimToggle",
+    Callback = function(v) Settings.StickyAim = v end,
+})
+
+CombatTab:CreateToggle({
+    Name = "Otomatik Hedef Degistir",
+    CurrentValue = false,
+    Flag = "AutoSwitchToggle",
+    Callback = function(v) Settings.AutoSwitchTarget = v end,
+})
+
+CombatTab:CreateToggle({
+    Name = "Kilit Gostergesi (Cizgi)",
+    CurrentValue = false,
+    Flag = "AimLockIndicatorToggle",
+    Callback = function(v) Settings.AimLockIndicator = v end,
+})
+
+CombatTab:CreateColorPicker({
+    Name = "Kilit Cizgisi Rengi",
+    Color = Color3.fromRGB(255, 0, 0),
+    Flag = "AimLockColorPicker",
+    Callback = function(c) Settings.AimLockColor = c end,
+})
+
+CombatTab:CreateSection("Prediction")
+
+CombatTab:CreateToggle({
+    Name = "Prediction",
+    CurrentValue = false,
+    Flag = "PredictionToggle",
+    Callback = function(v) Settings.Prediction = v end,
+})
+
+CombatTab:CreateSlider({
+    Name = "Ekstra Tahmin Suresi",
+    Range = {0, 500},
+    Increment = 1,
+    Suffix = "ms",
+    CurrentValue = 100,
+    Flag = "PredAmountSlider",
+    Callback = function(v) Settings.PredictionAmount = v / 1000 end,
+})
+
+CombatTab:CreateToggle({
+    Name = "Otomatik Ping Telafisi",
+    CurrentValue = false,
+    Flag = "PingPredToggle",
+    Callback = function(v) Settings.PingPred = v end,
+})
+
+CombatTab:CreateSection("Triggerbot")
+
+CombatTab:CreateToggle({
+    Name = "Triggerbot",
+    CurrentValue = false,
+    Flag = "TriggerbotToggle",
+    Callback = function(v) Settings.Triggerbot = v end,
+})
+
+CombatTab:CreateSlider({
+    Name = "Triggerbot Gecikmesi",
+    Range = {30, 500}, -- [FIX] Minimum 30ms (onceki 0ms performans sorunu yapiyordu)
+    Increment = 10,
+    Suffix = "ms",
+    CurrentValue = 50,
+    Flag = "TriggerDelaySlider",
+    Callback = function(v) Settings.TriggerbotDelay = v / 1000 end,
+})
+
+CombatTab:CreateToggle({
+    Name = "Triggerbot Fallback (Ekran Merkezi)",
+    CurrentValue = true,
+    Flag = "TriggerbotFallbackToggle",
+    Callback = function(v) Settings.TriggerbotFallback = v end,
+})
+
+CombatTab:CreateToggle({
+    Name = "Tool/Silah Gerekli (Bos Elle Atesleme)",
+    CurrentValue = true,
+    Flag = "TriggerbotRequireToolToggle",
+    Callback = function(v) Settings.TriggerbotRequireTool = v end,
+})
+
+CombatTab:CreateSection("Silent Aim")
+
+CombatTab:CreateToggle({
+    Name = "Silent Aim",
+    CurrentValue = false,
+    Flag = "SilentAimToggle",
+    Callback = function(v) Settings.SilentAim = v end,
+})
+
+CombatTab:CreateSection("Hitbox Expander")
+
+CombatTab:CreateToggle({
+    Name = "Hitbox Expander",
+    CurrentValue = false,
+    Flag = "HitboxExpanderToggle",
+    Callback = function(v) ToggleHitboxExpander(v) end,
+})
+
+CombatTab:CreateSlider({
+    Name = "Hitbox Boyutu",
+    Range = {1, 50},
+    Increment = 1,
+    Suffix = " studs",
+    CurrentValue = 10,
+    Flag = "HitboxSizeSlider",
+    Callback = function(v) Settings.HitboxSize = v end,
+})
+
+
+-- ////////////////////////////////////////////////////
+-- TAB 2: VISUALS
+-- ////////////////////////////////////////////////////
+
+local VisualsTab = Window:CreateTab("Visuals")
+
+VisualsTab:CreateSection("ESP")
+
+VisualsTab:CreateToggle({
+    Name = "ESP",
+    CurrentValue = false,
+    Flag = "ESPToggle",
+    Callback = function(v)
+        Settings.ESP = v
+        if v then CreateESP() else DestroyESP() end
+    end,
+})
+
+VisualsTab:CreateColorPicker({
+    Name = "ESP Rengi",
+    Color = Color3.fromRGB(255, 0, 0),
+    Flag = "ESPColorPicker",
+    Callback = function(c)
+        Settings.ESPColor = c
+        UpdateESPColor()
+    end,
+})
+
+VisualsTab:CreateSection("ESP Gosterim Secenekleri")
+
+VisualsTab:CreateToggle({
+    Name = "Kutu",
+    CurrentValue = false,
+    Flag = "ESPBoxToggle",
+    Callback = function(v) Settings.ESPShowBox = v end,
+})
+
+VisualsTab:CreateToggle({
+    Name = "Isim",
+    CurrentValue = false,
+    Flag = "ESPNameToggle",
+    Callback = function(v) Settings.ESPShowName = v end,
+})
+
+VisualsTab:CreateToggle({
+    Name = "Can Durumu",
+    CurrentValue = false,
+    Flag = "ESPHealthToggle",
+    Callback = function(v) Settings.ESPShowHealth = v end,
+})
+
+VisualsTab:CreateToggle({
+    Name = "Mesafe",
+    CurrentValue = false,
+    Flag = "ESPDistanceToggle",
+    Callback = function(v) Settings.ESPShowDistance = v end,
+})
+
+VisualsTab:CreateToggle({
+    Name = "Silah/Alet Goster",
+    CurrentValue = false,
+    Flag = "ESPWeaponToggle",
+    Callback = function(v) Settings.ESPShowWeapon = v end,
+})
+
+VisualsTab:CreateToggle({
+    Name = "Tracer Cizgileri",
+    CurrentValue = false,
+    Flag = "ESPTracerToggle",
+    Callback = function(v) Settings.ESPShowTracer = v end,
+})
+
+VisualsTab:CreateDropdown({
+    Name = "Tracer Baslangic",
+    Options = {"Bottom", "Center", "Mouse"},
+    CurrentOption = {"Bottom"},
+    MultiSelection = false,
+    Flag = "TracerOriginSelect",
+    Callback = function(Option) Settings.ESPTracerOrigin = Option[1] or Option end,
+})
+
+VisualsTab:CreateSection("Skeleton ESP")
+
+VisualsTab:CreateToggle({
+    Name = "Skeleton ESP (Iskelet)",
+    CurrentValue = false,
+    Flag = "SkeletonToggle",
+    Callback = function(v)
+        Settings.SkeletonESP = v
+        if v then CreateSkeletons() else DestroySkeletons() end
+    end,
+})
+
+VisualsTab:CreateColorPicker({
+    Name = "Skeleton Rengi",
+    Color = Color3.fromRGB(255, 255, 255),
+    Flag = "SkeletonColorPicker",
+    Callback = function(c) Settings.SkeletonColor = c end,
+})
+
+VisualsTab:CreateSection("Head Dot")
+
+VisualsTab:CreateToggle({
+    Name = "Head Dot (Kafa Noktasi)",
+    CurrentValue = false,
+    Flag = "HeadDotToggle",
+    Callback = function(v)
+        Settings.HeadDot = v
+        if v then CreateHeadDots() else DestroyHeadDots() end
+    end,
+})
+
+VisualsTab:CreateSlider({
+    Name = "Nokta Boyutu",
+    Range = {1, 15},
+    Increment = 1,
+    Suffix = "px",
+    CurrentValue = 4,
+    Flag = "HeadDotSizeSlider",
+    Callback = function(v) Settings.HeadDotSize = v end,
+})
+
+VisualsTab:CreateColorPicker({
+    Name = "Nokta Rengi",
+    Color = Color3.fromRGB(255, 0, 0),
+    Flag = "HeadDotColorPicker",
+    Callback = function(c) Settings.HeadDotColor = c end,
+})
+
+VisualsTab:CreateSection("Highlight (CoreGui)")
+
+VisualsTab:CreateToggle({
+    Name = "Highlight",
+    CurrentValue = false,
+    Flag = "HighlightToggle",
+    Callback = function(v)
+        Settings.Highlight = v
+        if v then CreateHighlights() else DestroyHighlights() end
+    end,
+})
+
+VisualsTab:CreateColorPicker({
+    Name = "Highlight Rengi",
+    Color = Color3.fromRGB(255, 0, 0),
+    Flag = "HighColorPicker",
+    Callback = function(c)
+        Settings.HighColor = c
+        UpdateHighlightColor()
+    end,
+})
+
+VisualsTab:CreateSlider({
+    Name = "Dolgu Seffafligi",
+    Range = {0, 100},
+    Increment = 5,
+    Suffix = "%",
+    CurrentValue = 50,
+    Flag = "HighFillSlider",
+    Callback = function(v)
+        Settings.HighFillTransparency = v / 100
+        for _, h in pairs(Highlights) do
+            if h and h.Parent then h.FillTransparency = v / 100 end
+        end
+    end,
+})
+
+VisualsTab:CreateSection("Crosshair (Nisangah)")
+
+VisualsTab:CreateToggle({
+    Name = "Ozel Nisangah",
+    CurrentValue = false,
+    Flag = "CrosshairToggle",
+    Callback = function(v) Settings.Crosshair = v end,
+})
+
+VisualsTab:CreateSlider({
+    Name = "Nisangah Boyutu",
+    Range = {2, 40},
+    Increment = 1,
+    Suffix = "px",
+    CurrentValue = 12,
+    Flag = "CrosshairSizeSlider",
+    Callback = function(v) Settings.CrosshairSize = v end,
+})
+
+VisualsTab:CreateSlider({
+    Name = "Nisangah Boslugu",
+    Range = {0, 20},
+    Increment = 1,
+    Suffix = "px",
+    CurrentValue = 5,
+    Flag = "CrosshairGapSlider",
+    Callback = function(v) Settings.CrosshairGap = v end,
+})
+
+VisualsTab:CreateSlider({
+    Name = "Nisangah Kalinligi",
+    Range = {1, 5},
+    Increment = 1,
+    Suffix = "px",
+    CurrentValue = 1,
+    Flag = "CrosshairThicknessSlider",
+    Callback = function(v) Settings.CrosshairThickness = v end,
+})
+
+VisualsTab:CreateColorPicker({
+    Name = "Nisangah Rengi",
+    Color = Color3.fromRGB(0, 255, 0),
+    Flag = "CrosshairColorPicker",
+    Callback = function(c) Settings.CrosshairColor = c end,
+})
+
+VisualsTab:CreateSection("FOV Dairesi")
+
+VisualsTab:CreateToggle({
+    Name = "FOV Dairesi",
+    CurrentValue = false,
+    Flag = "FOVCircleToggle",
+    Callback = function(v)
+        Settings.FOVCircle = v
+        FOVCircle.Visible = v
+    end,
+})
+
+VisualsTab:CreateColorPicker({
+    Name = "FOV Daire Rengi",
+    Color = Color3.fromRGB(255, 255, 0),
+    Flag = "FOVCircleColorPicker",
+    Callback = function(c)
+        Settings.FOVCircleColor = c
+        FOVCircle.Color = c
+    end,
+})
+
+VisualsTab:CreateSection("Camera FOV Changer")
+
+VisualsTab:CreateToggle({
+    Name = "Camera FOV Degistir",
+    CurrentValue = false,
+    Flag = "CameraFOVToggle",
+    Callback = function(v) ToggleCameraFOV(v) end,
+})
+
+VisualsTab:CreateSlider({
+    Name = "Camera FOV",
+    Range = {1, 120},
+    Increment = 1,
+    Suffix = "°",
+    CurrentValue = 70,
+    Flag = "CameraFOVSlider",
+    Callback = function(v) UpdateCameraFOV(v) end,
+})
+
+
+-- ////////////////////////////////////////////////////
+-- TAB 3: PLAYER
+-- ////////////////////////////////////////////////////
+
+local PlayerTab = Window:CreateTab("Player")
+
+PlayerTab:CreateSection("Hareket Hizi")
+
+PlayerTab:CreateSlider({
+    Name = "Yurume Hizi",
+    Range = {16, 500},
+    Increment = 1,
+    Suffix = "",
+    CurrentValue = 16,
+    Flag = "WalkSpeedSlider",
+    Callback = function(v)
+        Settings.WalkSpeed = v
+        UpdateSpeed()
+    end,
+})
+
+PlayerTab:CreateSlider({
+    Name = "Ziplama Gucu",
+    Range = {50, 500},
+    Increment = 1,
+    Suffix = "",
+    CurrentValue = 50,
+    Flag = "JumpPowerSlider",
+    Callback = function(v)
+        Settings.JumpPower = v
+        UpdateJump()
+    end,
+})
+
+PlayerTab:CreateSection("Speed Boost")
+
+PlayerTab:CreateToggle({
+    Name = "Speed Boost (Tusa Basinca)",
+    CurrentValue = false,
+    Flag = "SpeedBoostToggle",
+    Callback = function(v) Settings.SpeedBoost = v end,
+})
+
+PlayerTab:CreateSlider({
+    Name = "Boost Miktari",
+    Range = {10, 300},
+    Increment = 5,
+    Suffix = "",
+    CurrentValue = 60,
+    Flag = "SpeedBoostAmountSlider",
+    Callback = function(v) Settings.SpeedBoostAmount = v end,
+})
+
+PlayerTab:CreateDropdown({
+    Name = "Boost Tusu",
+    Options = {"LeftShift", "LeftControl", "LeftAlt", "E", "F"},
+    CurrentOption = {"LeftShift"},
+    MultiSelection = false,
+    Flag = "SpeedBoostKeySelect",
+    Callback = function(Option)
+        Settings.SpeedBoostKey = Enum.KeyCode[Option[1] or Option]
+    end,
+})
+
+PlayerTab:CreateSection("Ucus")
+
+PlayerTab:CreateToggle({
+    Name = "Fly",
+    CurrentValue = false,
+    Flag = "FlyToggle",
+    Callback = function(v) ToggleFly(v) end,
+})
+
+PlayerTab:CreateSlider({
+    Name = "Ucus Hizi",
+    Range = {10, 500},
+    Increment = 5,
+    Suffix = "",
+    CurrentValue = 80,
+    Flag = "FlySpeedSlider",
+    Callback = function(v) Settings.FlySpeed = v end,
+})
+
+PlayerTab:CreateSection("Diger Hareket")
+
+PlayerTab:CreateToggle({
+    Name = "Noclip",
+    CurrentValue = false,
+    Flag = "NoclipToggle",
+    Callback = function(v) ToggleNoclip(v) end,
+})
+
+PlayerTab:CreateToggle({
+    Name = "Sonsuz Ziplama",
+    CurrentValue = false,
+    Flag = "InfJumpToggle",
+    Callback = function(v) ToggleInfiniteJump(v) end,
+})
+
+PlayerTab:CreateToggle({
+    Name = "Bunny Hop (Otomatik Ziplama)",
+    CurrentValue = false,
+    Flag = "BunnyHopToggle",
+    Callback = function(v) ToggleBunnyHop(v) end,
+})
+
+PlayerTab:CreateToggle({
+    Name = "Long Jump (Uzun Ziplama)",
+    CurrentValue = false,
+    Flag = "LongJumpToggle",
+    Callback = function(v) ToggleLongJump(v) end,
+})
+
+PlayerTab:CreateSlider({
+    Name = "Long Jump Gucu",
+    Range = {20, 500},
+    Increment = 10,
+    Suffix = "",
+    CurrentValue = 120,
+    Flag = "LongJumpForceSlider",
+    Callback = function(v) Settings.LongJumpForce = v end,
+})
+
+PlayerTab:CreateToggle({
+    Name = "CFrame Speed",
+    CurrentValue = false,
+    Flag = "CFrameSpeedToggle",
+    Callback = function(v) ToggleCFrameSpeed(v) end,
+})
+
+PlayerTab:CreateSlider({
+    Name = "CFrame Hiz Miktari",
+    Range = {1, 10},
+    Increment = 1,
+    Suffix = "",
+    CurrentValue = 2,
+    Flag = "CFrameSpeedAmountSlider",
+    Callback = function(v) Settings.CFrameSpeedAmount = v end,
+})
+
+PlayerTab:CreateToggle({
+    Name = "Spin Bot",
+    CurrentValue = false,
+    Flag = "SpinBotToggle",
+    Callback = function(v) ToggleSpinBot(v) end,
+})
+
+PlayerTab:CreateSlider({
+    Name = "Spin Hizi",
+    Range = {1, 50},
+    Increment = 1,
+    Suffix = "x",
+    CurrentValue = 10,
+    Flag = "SpinBotSpeedSlider",
+    Callback = function(v) Settings.SpinBotSpeed = v end,
+})
+
+PlayerTab:CreateSection("Karakter Gorunum")
+
+PlayerTab:CreateToggle({
+    Name = "Karakter Seffafligi",
+    CurrentValue = false,
+    Flag = "CharTransparencyToggle",
+    Callback = function(v) ToggleCharTransparency(v) end,
+})
+
+PlayerTab:CreateSlider({
+    Name = "Seffaflik Miktari",
+    Range = {0, 100},
+    Increment = 5,
+    Suffix = "%",
+    CurrentValue = 50,
+    Flag = "CharTransparencySlider",
+    Callback = function(v)
+        Settings.CharTransparencyAmount = v / 100
+        if Settings.CharTransparency then
+            ApplyCharTransparency(v / 100)
+        end
+    end,
+})
+
+PlayerTab:CreateSection("Teleport")
+
+PlayerTab:CreateToggle({
+    Name = "Mouse'a Isinlan (Tusa Bas)",
+    CurrentValue = false,
+    Flag = "TeleportToMouseToggle",
+    Callback = function(v) Settings.TeleportToMouse = v end,
+})
+
+PlayerTab:CreateDropdown({
+    Name = "Isinlanma Tusu",
+    Options = {"Z", "X", "C", "V", "B"},
+    CurrentOption = {"Z"},
+    MultiSelection = false,
+    Flag = "TeleportKeySelect",
+    Callback = function(Option)
+        Settings.TeleportToMouseKey = Enum.KeyCode[Option[1] or Option]
+    end,
+})
+
+PlayerTab:CreateSection("Oyuncuya Isinlan")
+
+local playerNames = {}
+local function RefreshPlayerList()
+    playerNames = {}
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p ~= LocalPlayer then
+            table.insert(playerNames, p.Name)
+        end
+    end
+end
+RefreshPlayerList()
+
+PlayerTab:CreateButton({
+    Name = "Oyuncu Listesini Yenile",
+    Callback = function()
+        RefreshPlayerList()
+        Rayfield:Notify({Title = "Liste", Content = "Oyuncu listesi yenilendi. " .. #playerNames .. " oyuncu.", Duration = 2})
+    end,
+})
+
+PlayerTab:CreateDropdown({
+    Name = "Oyuncu Sec",
+    Options = playerNames,
+    CurrentOption = {},
+    MultiSelection = false,
+    Flag = "TPPlayerSelect",
+    Callback = function() end,
+})
+
+PlayerTab:CreateButton({
+    Name = "Secilen Oyuncuya Isinlan",
+    Callback = function()
+        local selected = Rayfield.Flags["TPPlayerSelect"]
+        if selected then
+            local targetName = selected.CurrentOption
+            if type(targetName) == "table" then targetName = targetName[1] end
+            if targetName then
+                local targetPlayer = Players:FindFirstChild(targetName)
+                if targetPlayer and targetPlayer.Character and targetPlayer.Character:FindFirstChild("HumanoidRootPart") then
+                    local localChar = LocalPlayer.Character
+                    if localChar and localChar:FindFirstChild("HumanoidRootPart") then
+                        localChar.HumanoidRootPart.CFrame = targetPlayer.Character.HumanoidRootPart.CFrame + Vector3.new(0, 3, 0)
+                        Rayfield:Notify({Title = "Teleport", Content = targetName .. " oyuncusuna isinlandin.", Duration = 2})
+                    end
+                else
+                    Rayfield:Notify({Title = "Hata", Content = "Oyuncu bulunamadi veya karakteri yok.", Duration = 2})
+                end
+            end
+        end
+    end,
+})
+
+PlayerTab:CreateSection("Karakter Diger")
+
+PlayerTab:CreateToggle({
+    Name = "Otomatik Yeniden Dogma",
+    CurrentValue = false,
+    Flag = "AutoRespawnToggle",
+    Callback = function(v) ToggleAutoRespawn(v) end,
+})
+
+PlayerTab:CreateToggle({
+    Name = "Karakteri Dondur",
+    CurrentValue = false,
+    Flag = "FreezeCharToggle",
+    Callback = function(v)
+        Settings.FreezeChar = v
+        if not v then
+            local char = LocalPlayer.Character
+            if char and char:FindFirstChild("HumanoidRootPart") then
+                char.HumanoidRootPart.Anchored = false
+            end
+        end
+    end,
+})
+
+
+-- ////////////////////////////////////////////////////
+-- TAB 4: WORLD
+-- ////////////////////////////////////////////////////
+
+local WorldTab = Window:CreateTab("World")
+
+WorldTab:CreateSection("Isik ve Ortam")
+
+WorldTab:CreateToggle({
+    Name = "FullBright (Tam Aydinlik)",
+    CurrentValue = false,
+    Flag = "FullBrightToggle",
+    Callback = function(v) ToggleFullBright(v) end,
+})
+
+WorldTab:CreateToggle({
+    Name = "No Fog (Sis Kaldirma)",
+    CurrentValue = false,
+    Flag = "NoFogToggle",
+    Callback = function(v) ToggleNoFog(v) end,
+})
+
+WorldTab:CreateSection("Saat Degistirme")
+
+WorldTab:CreateToggle({
+    Name = "Saati Degistir",
+    CurrentValue = false,
+    Flag = "TimeToggle",
+    Callback = function(v) ToggleTime(v) end,
+})
+
+WorldTab:CreateSlider({
+    Name = "Saat (ClockTime)",
+    Range = {0, 24},
+    Increment = 1,
+    Suffix = ":00",
+    CurrentValue = 14,
+    Flag = "TimeSlider",
+    Callback = function(v) UpdateTime(v) end,
+})
+
+WorldTab:CreateSection("Yercekimi Degistirme")
+
+WorldTab:CreateToggle({
+    Name = "Yercekimini Degistir",
+    CurrentValue = false,
+    Flag = "GravityToggle",
+    Callback = function(v) ToggleGravity(v) end,
+})
+
+WorldTab:CreateSlider({
+    Name = "Yercekimi Degeri",
+    Range = {0, 500},
+    Increment = 5,
+    Suffix = "",
+    CurrentValue = 196,
+    Flag = "GravitySlider",
+    Callback = function(v) UpdateGravity(v) end,
+})
+
+WorldTab:CreateSection("Anti Void")
+
+WorldTab:CreateToggle({
+    Name = "Anti Void (Bosluga Dusmeyi Engelle)",
+    CurrentValue = false,
+    Flag = "AntiVoidToggle",
+    Callback = function(v) ToggleAntiVoid(v) end,
+})
+
+WorldTab:CreateSlider({
+    Name = "Anti Void Yuksekligi",
+    Range = {-500, 0},
+    Increment = 10,
+    Suffix = "",
+    CurrentValue = -150,
+    Flag = "AntiVoidHeightSlider",
+    Callback = function(v)
+        Settings.AntiVoidHeight = v
+        if AntiVoidPart then
+            AntiVoidPart.Position = Vector3.new(0, v, 0)
+        end
+    end,
+})
+
+
+-- ////////////////////////////////////////////////////
+-- TAB 5: HUD
+-- ////////////////////////////////////////////////////
+
+local HUDTab = Window:CreateTab("HUD")
+
+HUDTab:CreateSection("Bilgi Gostergeleri")
+
+HUDTab:CreateToggle({
+    Name = "FPS Goster",
+    CurrentValue = false,
+    Flag = "ShowFPSToggle",
+    Callback = function(v) Settings.ShowFPS = v end,
+})
+
+HUDTab:CreateToggle({
+    Name = "Ping Goster",
+    CurrentValue = false,
+    Flag = "ShowPingToggle",
+    Callback = function(v) Settings.ShowPing = v end,
+})
+
+HUDTab:CreateToggle({
+    Name = "Koordinat Goster",
+    CurrentValue = false,
+    Flag = "ShowCoordsToggle",
+    Callback = function(v) Settings.ShowCoords = v end,
+})
+
+HUDTab:CreateToggle({
+    Name = "Hiz Goster",
+    CurrentValue = false,
+    Flag = "ShowSpeedToggle",
+    Callback = function(v) Settings.ShowSpeed = v end,
+})
+
+
+-- ////////////////////////////////////////////////////
+-- TAB 6: MISC
+-- ////////////////////////////////////////////////////
+
+local MiscTab = Window:CreateTab("Misc")
+
+MiscTab:CreateSection("Sunucu Islemleri")
+
+MiscTab:CreateButton({
+    Name = "Sunucu Linkini Kopyala",
+    Callback = function()
+        CopyServerLink()
+    end,
+})
+
+MiscTab:CreateButton({
+    Name = "Sunucuya Yeniden Baglan",
+    Callback = function()
+        Rayfield:Notify({Title = "Rejoin", Content = "Yeniden baglaniliyor...", Duration = 2})
+        task.wait(1)
+        TeleportService:Teleport(game.PlaceId, LocalPlayer)
+    end,
+})
+
+MiscTab:CreateButton({
+    Name = "Sunucu Degistir",
+    Callback = function()
+        Rayfield:Notify({Title = "Server Hop", Content = "Yeni sunucu araniyor...", Duration = 2})
+        local Api = "https://games.roblox.com/v1/games/" .. game.PlaceId .. "/servers/Public?sortOrder=Asc&limit=100"
+        local success, result = pcall(function()
+            return HttpService:JSONDecode(game:HttpGet(Api))
+        end)
+        if success and result and result.data then
+            for _, server in ipairs(result.data) do
+                if server.playing < server.maxPlayers and server.id ~= game.JobId then
+                    TeleportService:TeleportToPlaceInstance(game.PlaceId, server.id, LocalPlayer)
+                    return
+                end
+            end
+            Rayfield:Notify({Title = "Server Hop", Content = "Uygun sunucu bulunamadi.", Duration = 3})
+        else
+            Rayfield:Notify({Title = "Server Hop", Content = "API hatasi.", Duration = 3})
+        end
+    end,
+})
+
+MiscTab:CreateSection("Yardimci Araclar")
+
+MiscTab:CreateToggle({
+    Name = "Anti-AFK",
+    CurrentValue = true,
+    Flag = "AntiAFKToggle",
+    Callback = function(v) Settings.AntiAFK = v end,
+})
+
+MiscTab:CreateToggle({
+    Name = "Oyuncu Giris/Cikis Bildirimi",
+    CurrentValue = false,
+    Flag = "JoinLeaveToggle",
+    Callback = function(v) ToggleJoinLeaveNotify(v) end,
+})
+
+MiscTab:CreateSection("Chat Spam")
+
+MiscTab:CreateToggle({
+    Name = "Chat Spam",
+    CurrentValue = false,
+    Flag = "ChatSpamToggle",
+    Callback = function(v) ToggleChatSpam(v) end,
+})
+
+MiscTab:CreateInput({
+    Name = "Spam Mesaji",
+    PlaceholderText = "Mesaj girin...",
+    RemoveTextAfterFocusLost = false,
+    Flag = "ChatSpamInput",
+    Callback = function(text)
+        Settings.ChatSpamMessage = text
+    end,
+})
+
+MiscTab:CreateSlider({
+    Name = "Spam Gecikmesi",
+    Range = {1, 30},
+    Increment = 1,
+    Suffix = "sn",
+    CurrentValue = 3,
+    Flag = "ChatSpamDelaySlider",
+    Callback = function(v) Settings.ChatSpamDelay = v end,
+})
+
+MiscTab:CreateSection("Yapilandirma")
+
+MiscTab:CreateButton({
+    Name = "Ayarlari Kaydet",
+    Callback = function()
+        pcall(function() Rayfield:SaveConfiguration() end)
+        Rayfield:Notify({Title = "Config", Content = "Yapilandirma kaydedildi.", Duration = 2})
+    end,
+})
+
+MiscTab:CreateButton({
+    Name = "Ayarlari Yukle",
+    Callback = function()
+        pcall(function() Rayfield:LoadConfiguration() end)
+        Rayfield:Notify({Title = "Config", Content = "Yapilandirma yuklendi.", Duration = 2})
+    end,
+})
+
+MiscTab:CreateSection("Temizlik")
+
+MiscTab:CreateButton({
+    Name = "Arayuzu Kapat ve Temizle",
+    Callback = function()
+        -- Baglantilari kes
+        for _, conn in pairs(Connections) do
+            if conn and typeof(conn) == "RBXScriptConnection" and conn.Disconnect then conn:Disconnect() end
+        end
+        if FlyConnection then FlyConnection:Disconnect() end
+        if NoclipConnection then NoclipConnection:Disconnect() end
+        if InfJumpConnection then InfJumpConnection:Disconnect() end
+        if AntiAFKConnection then AntiAFKConnection:Disconnect() end
+        if LongJumpConnection then LongJumpConnection:Disconnect() end
+        if CFrameConnection then CFrameConnection:Disconnect() end
+        if AutoRespawnConnection then AutoRespawnConnection:Disconnect() end
+        if JoinConnection then JoinConnection:Disconnect() end
+        if LeaveConnection then LeaveConnection:Disconnect() end
+        if BunnyHopConnection then BunnyHopConnection:Disconnect() end
+        if SpinBotConnection then SpinBotConnection:Disconnect() end
+
+        -- [FIX] Triggerbot thread'i durdur
+        Settings.Triggerbot = false
+        if TriggerbotThread then
+            pcall(function() task.cancel(TriggerbotThread) end)
+            TriggerbotThread = nil
+        end
+
+        -- [FIX] HitboxExpander durdur
+        Settings.HitboxExpander = false
+        if HitboxExpanderConnection then
+            if typeof(HitboxExpanderConnection) == "RBXScriptConnection" then
+                HitboxExpanderConnection:Disconnect()
+            end
+            HitboxExpanderConnection = nil
+        end
+        -- Hitbox boyutlarini geri al
+        for Player, origSize in pairs(OriginalHitboxSizes) do
+            pcall(function()
+                if Player and Player.Character then
+                    local hrp = Player.Character:FindFirstChild("HumanoidRootPart")
+                    if hrp then
+                        hrp.Size = origSize
+                        hrp.Transparency = 1
+                        hrp.Material = Enum.Material.Plastic
+                    end
+                end
+            end)
+        end
+
+        -- Fly temizle
+        if BodyVelocity then BodyVelocity:Destroy() end
+        if BodyGyro then BodyGyro:Destroy() end
+
+        -- Anti void temizle
+        if AntiVoidPart then AntiVoidPart:Destroy() end
+
+        -- Highlight folder temizle
+        pcall(function() HighlightFolder:Destroy() end)
+
+        -- Gorseller temizle
+        DestroyESP()
+        DestroyHighlights()
+        DestroySkeletons()
+        DestroyHeadDots()
+        FOVCircle:Remove()
+        AimLockLine:Remove()
+        for _, line in ipairs(CrosshairLines) do line:Remove() end
+        FPSText:Remove()
+        PingText:Remove()
+        CoordText:Remove()
+        SpeedText:Remove()
+
+        -- Freeze kaldir
+        local char = LocalPlayer.Character
+        if char and char:FindFirstChild("HumanoidRootPart") then
+            char.HumanoidRootPart.Anchored = false
+        end
+
+        -- FullBright/Fog geri al
+        if Settings.FullBright then ToggleFullBright(false) end
+        if Settings.NoFog then ToggleNoFog(false) end
+
+        -- Yercekimi geri al
+        if Settings.GravityEnabled then ToggleGravity(false) end
+
+        -- Saat geri al
+        if Settings.TimeEnabled then ToggleTime(false) end
+
+        -- Camera FOV geri al
+        if Settings.CameraFOVEnabled then ToggleCameraFOV(false) end
+
+        -- Karakter seffafligi geri al
+        if Settings.CharTransparency then ToggleCharTransparency(false) end
+
+        Rayfield:Destroy()
+    end,
+})
+
+
+-- ////////////////////////////////////////////////////
+-- TAB 7: BILGI
+-- ////////////////////////////////////////////////////
+
+local InfoTab = Window:CreateTab("Bilgi")
+
+InfoTab:CreateSection("Mavis HUB V1.0 - Universal")
+
+InfoTab:CreateParagraph({
+    Title = "Gelistirici",
+    Content = "mavisgomtan#9251 tarafindan gelistirildi.\nBu script universal olup cogu Roblox oyununda calisir."
+})
+
+InfoTab:CreateParagraph({
+    Title = "Combat Ozellikleri",
+    Content = "Aimbot (FOV, Smoothness, Prediction, Ping Telafisi, Hit Chance)\nSticky Aim, Auto Switch Target\nKilit Gostergesi, Triggerbot (Fallback ile)\nSilent Aim ( Hatalı )\nHitbox Expander"
+})
+
+InfoTab:CreateParagraph({
+    Title = "Gorseller",
+    Content = "ESP (Kutu, Isim, Can, Mesafe, Silah, Tracer)\nSkeleton ESP (R6/R15), Head Dot\nHighlight \nOzel Nisangah, FOV Dairesi\nCamera FOV Changer"
+})
+
+InfoTab:CreateParagraph({
+    Title = "Oyuncu Ozellikleri",
+    Content = "WalkSpeed, JumpPower, Speed Boost\nFly, Noclip, Sonsuz Ziplama\nBunny Hop, Long Jump, CFrame Speed\nSpin Bot, Karakter Seffafligi\nMouse'a Isinlanma, Oyuncuya Isinlanma\nKarakter Dondurma, Otomatik Yeniden Dogma"
+})
+
+InfoTab:CreateParagraph({
+    Title = "Dunya ve Diger",
+    Content = "FullBright, No Fog, Saat Degistirme\nYercekimi Degistirme, Anti Void\nFPS/Ping/Koordinat/Hiz Gostergeleri\nAnti-AFK, Chat Spam\nOyuncu Giris/Cikis Bildirimi\nSunucu Linki Kopyala, Sunucu Degistirme\nConfig Kaydetme/Yukleme"
+})
+
+InfoTab:CreateParagraph({
+    Title = "Sürüm bilgisi",
+    Content = "Sürüm V1.0 "
+})
+
+-- ============================================
+-- BASLANGIC BILDIRIMI
+-- ============================================
+
+Rayfield:Notify({
+    Title = "Mavis HUB V1.0",
+    Content = "Basariyla yuklendi! Performans iyilestirmeleri uygulandı.",
+    Duration = 5,
+    Image = 4483362458
+})
